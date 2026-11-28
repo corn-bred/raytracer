@@ -36,8 +36,8 @@ class Model {
     std::vector<Texture> textures_loaded;
 
     GLuint TextureArrayID = 0;
-
-    std::map<std::string, Texture> textureCache;
+    std::vector<std::string> textureCacheOrder;
+    std::unordered_map<std::string, std::pair<Texture, size_t>> textureCache; //<path, <texture, index>>
     
         Model(const char *path) : objectHandler(Objects) {
             std::cerr << "Loading model...\n";
@@ -194,13 +194,13 @@ class Model {
             //cerr << "Loading textures...\n";
 
             std::vector<Texture> textures;
-            std::cout << "Material count: " << mat->GetTextureCount(type) << "\n";
+            //std::cout << "Material count: " << mat->GetTextureCount(type) << "\n";
 
             //std::cout << mat->GetTextureCount(type) << std::endl;
             if (mat->GetTextureCount(type) == 0) TexIndex = -1;
 
             for (unsigned int i = 0; i < mat->GetTextureCount(type); i++) {
-                std::cout << "Material #" << i << "\n";
+                //std::cout << "Material #" << i << "\n";
 
                 aiString str;
                 mat->GetTexture(type, 0, &str);
@@ -211,14 +211,11 @@ class Model {
 
                 auto it = textureCache.find(fullPath);
                 if (it != textureCache.end()) { //if already loaded
-                    textures.push_back(it->second);
+                    textures.push_back(it->second.first);
                     std::cout << "already loaded." << std::endl;
-                    std::cout << "Finished. TexIndex = " << std::distance(textureCache.begin(), it) << std::endl;
-                    TexIndex = std::distance(textureCache.begin(), it);
+                    TexIndex = it->second.second;
                     continue;
                 }
-                std::cout << "new texture." << std::endl;
-
                 Texture texture;
                 texture.ID = TextureFromFile(str.C_Str(), directory);
                 texture.type = typeName;
@@ -226,12 +223,16 @@ class Model {
                 textures.push_back(texture);
                 textures_loaded.push_back(texture); // add to loaded textures
 
-                textureCache[fullPath] = texture;
-                std::cout << "Finished. TexIndex = " << std::distance(textureCache.begin(), textureCache.find(fullPath)) << std::endl;
-                TexIndex = std::distance(textureCache.begin(), textureCache.find(fullPath));
+                textureCache[fullPath].first = texture;
+
+                std::cout << "new texture, binded to TexIndex = " << textureCacheOrder.size() << std::endl;
+                TexIndex = textureCacheOrder.size();
+                textureCacheOrder.push_back(fullPath);
+
+                textureCache[fullPath].second = TexIndex;
             }
 
-            std::cout << "Textures all loaded. Returning...\n";
+            //std::cout << "Textures all loaded. Returning...\n";
             return textures;
         } 
 
@@ -241,7 +242,7 @@ class Model {
             glm::ivec2 MaxSize(0); //maximum size of a texture
 
             for (auto &texIt : textureCache) {
-                Texture &Tex = texIt.second;
+                Texture &Tex = texIt.second.first;
                 glm::ivec2 Size;
                 stbi_info(Tex.path.c_str(), &Size.x, &Size.y, nullptr); //idc about channel #
                 MaxSize = glm::max(MaxSize, Size);
@@ -251,9 +252,10 @@ class Model {
             glBindTexture(GL_TEXTURE_2D_ARRAY, TextureArrayID);
             glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA8, MaxSize.x, MaxSize.y, textures_loaded.size()); //depth = size of textures_loaded
 
-            int index = 0;
-            for (auto &texIt : textureCache) {
-                Texture &Tex = texIt.second;
+            for (int index = 0; index < textureCacheOrder.size(); index++) {
+                std::string key = textureCacheOrder[index];
+                Texture &Tex = textureCache[key].first;
+                std::cout << "Texture #" << index << ": " << key << std::endl;
 
                 glm::ivec2 size;
                 unsigned char *data = stbi_load(Tex.path.c_str(), &size.x, &size.y, nullptr, 4); //req_comp is requested components (components = colour components = channels)
@@ -264,13 +266,14 @@ class Model {
                     //free it now since it exists it needs to be unloaded
                     stbi_image_free(data);
                 }
-
-                index++;
             }
 
             //final stuff
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 
             glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
             //reset
@@ -279,7 +282,7 @@ class Model {
         unsigned int TextureFromFile(const char *path, const std::string &directory) {
             std::string filename = std::string(path);
             filename = directory + '/' + filename;
-            std::cout << "Loading texture: " << filename << std::endl;
+            //std::cout << "Loading texture: " << filename << std::endl;
 
             unsigned int textureID;
             glGenTextures(1, &textureID);
