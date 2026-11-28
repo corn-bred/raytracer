@@ -37,7 +37,7 @@ class Model {
 
     GLuint TextureArrayID = 0;
 
-    std::unordered_map<std::string, Texture> textureCache;
+    std::map<std::string, Texture> textureCache;
     
         Model(const char *path) : objectHandler(Objects) {
             std::cerr << "Loading model...\n";
@@ -91,6 +91,31 @@ class Model {
 
         void processMesh(aiMesh *mesh, const aiScene *scene) {
             float Scale = 0.01f;
+
+            //// process material
+
+            //cerr << "Material processing...\n";
+
+            int DiffuseIndex, SpecularIndex;
+
+            if(mesh->mMaterialIndex >= 0) {
+
+                //cerr << "Mesh has material index.\n";
+
+                aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
+
+                std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse", DiffuseIndex);
+                //cerr << "Inserting diffuse textures...\n";
+                textures_loaded.insert(textures_loaded.end(), diffuseMaps.begin(), diffuseMaps.end());
+                //cerr << "Diffuse textures loaded.";
+
+                std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular", SpecularIndex);
+                //cerr << "Inserting specular textures...\n";
+                textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
+                //cerr << "Specular textures loaded.\n";
+
+            }
+
             //cerr << "EBO creation\n";
 
             // indices
@@ -155,49 +180,30 @@ class Model {
                     mat->Get(AI_MATKEY_EMISSIVE_INTENSITY, EmissiveIntensity);
                     objectHandler.addTriangleEmission(tri.v0, tri.v1, tri.v2, glm::vec3(EmissiveColor.r, EmissiveColor.g, EmissiveColor.b) * EmissiveIntensity);
                 } else {
-                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0); //temp colour
+                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex); //temp colour
                 }
             }  
 
             //cerr << "Texture creation\n";
 
-            //// process material
-
-            //cerr << "Material processing...\n";
-
-            if(mesh->mMaterialIndex >= 0) {
-
-                //cerr << "Mesh has material index.\n";
-
-                aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
-
-                std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse");
-                //cerr << "Inserting diffuse textures...\n";
-                textures_loaded.insert(textures_loaded.end(), diffuseMaps.begin(), diffuseMaps.end());
-                //cerr << "Diffuse textures loaded.";
-
-                std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular");
-                //cerr << "Inserting specular textures...\n";
-                textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
-                //cerr << "Specular textures loaded.\n";
-
-            }
-
             //cerr << "Mesh processing complete. Returning...\n";
             std::cout << "Mesh has " << mesh->mNumVertices << " vertices and " << mesh->mNumFaces << " faces." << std::endl;
         }  
 
-        std::vector<Texture> loadMaterialTextures(aiMaterial *mat, aiTextureType type, std::string typeName) {
+        std::vector<Texture> loadMaterialTextures(aiMaterial *mat, aiTextureType type, std::string typeName, int &TexIndex) {
             //cerr << "Loading textures...\n";
 
             std::vector<Texture> textures;
-            //cerr << "Material count: " << mat->GetTextureCount(type) << "\n";
+            std::cout << "Material count: " << mat->GetTextureCount(type) << "\n";
+
+            //std::cout << mat->GetTextureCount(type) << std::endl;
+            if (mat->GetTextureCount(type) == 0) TexIndex = -1;
 
             for (unsigned int i = 0; i < mat->GetTextureCount(type); i++) {
-                //cerr << "Material #" << i << "\n";
+                std::cout << "Material #" << i << "\n";
 
                 aiString str;
-                mat->GetTexture(type, i, &str);
+                mat->GetTexture(type, 0, &str);
 
                 std::string fullPath = directory + '/' + str.C_Str();
 
@@ -207,6 +213,8 @@ class Model {
                 if (it != textureCache.end()) { //if already loaded
                     textures.push_back(it->second);
                     std::cout << "already loaded." << std::endl;
+                    std::cout << "Finished. TexIndex = " << std::distance(textureCache.begin(), it) << std::endl;
+                    TexIndex = std::distance(textureCache.begin(), it);
                     continue;
                 }
                 std::cout << "new texture." << std::endl;
@@ -219,6 +227,8 @@ class Model {
                 textures_loaded.push_back(texture); // add to loaded textures
 
                 textureCache[fullPath] = texture;
+                std::cout << "Finished. TexIndex = " << std::distance(textureCache.begin(), textureCache.find(fullPath)) << std::endl;
+                TexIndex = std::distance(textureCache.begin(), textureCache.find(fullPath));
             }
 
             std::cout << "Textures all loaded. Returning...\n";
