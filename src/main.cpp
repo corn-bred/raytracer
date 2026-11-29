@@ -20,6 +20,8 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #include "model.h"
+#define STB_IMAGE_RESIZE_IMPLEMENTATION
+#include "stb_image_resize2.h"
 #include "texturebuffer.h"
 
 using namespace std;
@@ -49,6 +51,9 @@ inline double random_double(double min, double max) {
 double AspectRatio = 16.0/9.0;
 unsigned int WIDTH = 300;
 unsigned int HEIGHT = float(WIDTH) / AspectRatio;
+float TextureUpscale = 1.5;
+unsigned int WinWIDTH = WIDTH * TextureUpscale;
+unsigned int WinHEIGHT = HEIGHT * TextureUpscale;
 float FOV = 100.0;
 float DeltaTime, LastFrame;
 unsigned int FPSCounter, ShownFPS;
@@ -66,8 +71,8 @@ Output OutputType = Output::Combined;
 Camera CameraMain(glm::vec3(0.0, 0.0, 5.05));
 
 void framebufferSizeCallback(GLFWwindow *window, int width, int height) {
-    WIDTH = width;
-    HEIGHT = height;
+    WinWIDTH = width;
+    WinHEIGHT = height;
     glViewport(0, 0, width, height);
 }
 
@@ -155,7 +160,7 @@ int main () {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    GLFWwindow *window = glfwCreateWindow(WIDTH, HEIGHT, "Raytracer", NULL, NULL);
+    GLFWwindow *window = glfwCreateWindow(WinWIDTH, WinHEIGHT, "Raytracer", NULL, NULL);
     if (!window) {
         cerr << "GLFW window creation failure\n";
         glfwTerminate();
@@ -168,7 +173,7 @@ int main () {
 
     GLFWmonitor *monitor = glfwGetPrimaryMonitor();
     GLFWvidmode *mode = const_cast<GLFWvidmode*>(glfwGetVideoMode(monitor));
-    glfwSetWindowPos(window, (mode->width - WIDTH)/2, (mode->height - HEIGHT)/2);
+    glfwSetWindowPos(window, (mode->width - WinWIDTH)/2, (mode->height - WinHEIGHT)/2);
 
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
 
@@ -185,6 +190,8 @@ int main () {
     }
 
     //  Framebuffer setup
+
+    glViewport(0, 0, WIDTH, HEIGHT);
 
     // PASS 1: G-BUFFER
 
@@ -556,7 +563,7 @@ int main () {
 
     GBufferManager gBufferHandler(gBufferShader, uObjects.Objects, false);*/
 
-    Model model("assets/backpack2.obj");
+    Model model("assets/Sponza/sponza.obj");
 
     Triangle tempTri;
     
@@ -567,7 +574,7 @@ int main () {
     tempTri.v0.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v1.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v2.Normal = glm::vec3(0.0, -1.0, 0.0);
     model.objectHandler.addTriangleEmission(tempTri.v0, tempTri.v1, tempTri.v2, glm::vec3(3.0));
 
-    tempTri.v0.Position = glm::vec3(2.5,2.5,-2.5); tempTri.v1.Position = glm::vec3(2.5,2.5,2.5); tempTri.v2.Position = glm::vec3(-2.5,2.5,-2.5);
+    /*tempTri.v0.Position = glm::vec3(2.5,2.5,-2.5); tempTri.v1.Position = glm::vec3(2.5,2.5,2.5); tempTri.v2.Position = glm::vec3(-2.5,2.5,-2.5);
     tempTri.v0.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v1.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v2.Normal = glm::vec3(0.0, -1.0, 0.0);
     model.objectHandler.addTriangle(tempTri.v0, tempTri.v1, tempTri.v2, glm::vec3(1.0), 1.0);
     tempTri.v0.Position = glm::vec3(-2.5,2.5,-2.5); tempTri.v1.Position = glm::vec3(2.5,2.5,2.5); tempTri.v2.Position = glm::vec3(-2.5,2.5,2.5);
@@ -600,7 +607,7 @@ int main () {
     model.objectHandler.addTriangle(tempTri.v0, tempTri.v1, tempTri.v2, glm::vec3(1.0, 0.0, 0.0), 1.0);
     tempTri.v0.Position = glm::vec3(-2.5,-2.5,-2.5); tempTri.v1.Position = glm::vec3(-2.5,2.5,2.5); tempTri.v2.Position = glm::vec3(-2.5,-2.5,2.5);
     tempTri.v0.Normal = glm::vec3(1.0, 0.0, 0.0); tempTri.v1.Normal = glm::vec3(1.0, 0.0, 0.0); tempTri.v2.Normal = glm::vec3(1.0, 0.0, 0.0);
-    model.objectHandler.addTriangle(tempTri.v0, tempTri.v1, tempTri.v2, glm::vec3(1.0, 0.0, 0.0), 1.0);
+    model.objectHandler.addTriangle(tempTri.v0, tempTri.v1, tempTri.v2, glm::vec3(1.0, 0.0, 0.0), 1.0);*/
 
     GBufferManager gBufferHandler(gBufferShader, model.objectHandler.Objects, true);
 
@@ -697,6 +704,8 @@ int main () {
 
         //updating previous texture data for denoising (pre-pass pass??)
 
+        glViewport(0, 0, WIDTH, HEIGHT);
+
         glBindFramebuffer(GL_FRAMEBUFFER, prevBufferFBO);
 
         prevBufferShader.use();
@@ -760,7 +769,7 @@ int main () {
         RaytraceShader.setInt("MaximumDepth", 4);
         RaytraceShader.setInt("FrameIndex", FrameIndex);
         RaytraceShader.setFloat("Roughness", CurrentFrame/1.0);
-        RaytraceShader.setFloat("DefocusAngle", 0.5); 
+        RaytraceShader.setFloat("DefocusAngle", 1.0); 
         RaytraceShader.setFloat("FocusDist", 2.5);
 
         //cout << "(" << CameraMain.position.x << ", " << CameraMain.position.y << ", " << CameraMain.position.z << ")\n";
@@ -893,7 +902,7 @@ int main () {
         SVGFShader.setInt("Width", WIDTH);
         SVGFShader.setInt("Height", HEIGHT);
 
-        int iterationNum = 5;
+        int iterationNum = 0;
         for (int iteration = 0; iteration < iterationNum; iteration++) {
 
             SVGFShader.setInt("Iterations", iteration);
@@ -919,6 +928,8 @@ int main () {
         }
 
         //Final pass
+
+        glViewport(0, 0, WinWIDTH, WinHEIGHT);
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glClearColor(0.0, 0.0, 0.0, 1.0);

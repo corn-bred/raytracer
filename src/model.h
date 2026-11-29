@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include "stb_image.h"
+#include "stb_image_resize2.h"
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
@@ -36,8 +37,8 @@ class Model {
     std::vector<Texture> textures_loaded;
 
     GLuint TextureArrayID = 0;
-
-    std::unordered_map<std::string, Texture> textureCache;
+    std::vector<std::string> textureCacheOrder;
+    std::unordered_map<std::string, std::pair<Texture, size_t>> textureCache; //<path, <texture, index>>
     
         Model(const char *path) : objectHandler(Objects) {
             std::cerr << "Loading model...\n";
@@ -58,7 +59,7 @@ class Model {
         void loadModel(std::string path) {
             Assimp::Importer import;
             std::cerr << "Importing scene...\n";
-            const aiScene *scene = import.ReadFile(path, aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_JoinIdenticalVertices);	
+            const aiScene *scene = import.ReadFile(path, aiProcess_Triangulate | aiProcess_JoinIdenticalVertices);	
 	
             if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) 
             {
@@ -90,7 +91,32 @@ class Model {
         }  
 
         void processMesh(aiMesh *mesh, const aiScene *scene) {
-            float Scale = 1.0f;
+            float Scale = 0.01f;
+
+            //// process material
+
+            //cerr << "Material processing...\n";
+
+            int DiffuseIndex, SpecularIndex;
+
+            if(mesh->mMaterialIndex >= 0) {
+
+                //cerr << "Mesh has material index.\n";
+
+                aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
+
+                std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse", DiffuseIndex);
+                //cerr << "Inserting diffuse textures...\n";
+                textures_loaded.insert(textures_loaded.end(), diffuseMaps.begin(), diffuseMaps.end());
+                //cerr << "Diffuse textures loaded.";
+
+                std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular", SpecularIndex);
+                //cerr << "Inserting specular textures...\n";
+                textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
+                //cerr << "Specular textures loaded.\n";
+
+            }
+
             //cerr << "EBO creation\n";
 
             // indices
@@ -155,49 +181,30 @@ class Model {
                     mat->Get(AI_MATKEY_EMISSIVE_INTENSITY, EmissiveIntensity);
                     objectHandler.addTriangleEmission(tri.v0, tri.v1, tri.v2, glm::vec3(EmissiveColor.r, EmissiveColor.g, EmissiveColor.b) * EmissiveIntensity);
                 } else {
-                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(0.3, 0.3, 1.0), 0.8, 1, 0); //temp colour
+                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex); //temp colour
                 }
             }  
 
             //cerr << "Texture creation\n";
 
-            //// process material
-
-            //cerr << "Material processing...\n";
-
-            if(mesh->mMaterialIndex >= 0) {
-
-                //cerr << "Mesh has material index.\n";
-
-                aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
-
-                std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse");
-                //cerr << "Inserting diffuse textures...\n";
-                textures_loaded.insert(textures_loaded.end(), diffuseMaps.begin(), diffuseMaps.end());
-                //cerr << "Diffuse textures loaded.";
-
-                std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular");
-                //cerr << "Inserting specular textures...\n";
-                textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
-                //cerr << "Specular textures loaded.\n";
-
-            }
-
             //cerr << "Mesh processing complete. Returning...\n";
             std::cout << "Mesh has " << mesh->mNumVertices << " vertices and " << mesh->mNumFaces << " faces." << std::endl;
         }  
 
-        std::vector<Texture> loadMaterialTextures(aiMaterial *mat, aiTextureType type, std::string typeName) {
+        std::vector<Texture> loadMaterialTextures(aiMaterial *mat, aiTextureType type, std::string typeName, int &TexIndex) {
             //cerr << "Loading textures...\n";
 
             std::vector<Texture> textures;
-            //cerr << "Material count: " << mat->GetTextureCount(type) << "\n";
+            //std::cout << "Material count: " << mat->GetTextureCount(type) << "\n";
+
+            //std::cout << mat->GetTextureCount(type) << std::endl;
+            if (mat->GetTextureCount(type) == 0) TexIndex = -1;
 
             for (unsigned int i = 0; i < mat->GetTextureCount(type); i++) {
-                //cerr << "Material #" << i << "\n";
+                //std::cout << "Material #" << i << "\n";
 
                 aiString str;
-                mat->GetTexture(type, i, &str);
+                mat->GetTexture(type, 0, &str);
 
                 std::string fullPath = directory + '/' + str.C_Str();
 
@@ -205,12 +212,11 @@ class Model {
 
                 auto it = textureCache.find(fullPath);
                 if (it != textureCache.end()) { //if already loaded
-                    textures.push_back(it->second);
+                    textures.push_back(it->second.first);
                     std::cout << "already loaded." << std::endl;
+                    TexIndex = it->second.second;
                     continue;
                 }
-                std::cout << "new texture." << std::endl;
-
                 Texture texture;
                 texture.ID = TextureFromFile(str.C_Str(), directory);
                 texture.type = typeName;
@@ -218,10 +224,16 @@ class Model {
                 textures.push_back(texture);
                 textures_loaded.push_back(texture); // add to loaded textures
 
-                textureCache[fullPath] = texture;
+                textureCache[fullPath].first = texture;
+
+                std::cout << "new texture, binded to TexIndex = " << textureCacheOrder.size() << std::endl;
+                TexIndex = textureCacheOrder.size();
+                textureCacheOrder.push_back(fullPath);
+
+                textureCache[fullPath].second = TexIndex;
             }
 
-            std::cout << "Textures all loaded. Returning...\n";
+            //std::cout << "Textures all loaded. Returning...\n";
             return textures;
         } 
 
@@ -231,36 +243,41 @@ class Model {
             glm::ivec2 MaxSize(0); //maximum size of a texture
 
             for (auto &texIt : textureCache) {
-                Texture &Tex = texIt.second;
+                Texture &Tex = texIt.second.first;
                 glm::ivec2 Size;
                 stbi_info(Tex.path.c_str(), &Size.x, &Size.y, nullptr); //idc about channel #
-                MaxSize = glm::max(MaxSize, Size);
+                MaxSize = glm::ivec2(glm::max(MaxSize.x, Size.x), glm::max(MaxSize.y, Size.y));
             }
+
+            std::cout << "MaxSize: " << MaxSize.x << "x" << MaxSize.y << std::endl;
 
             glGenTextures(1, &TextureArrayID);
             glBindTexture(GL_TEXTURE_2D_ARRAY, TextureArrayID);
             glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA8, MaxSize.x, MaxSize.y, textures_loaded.size()); //depth = size of textures_loaded
 
-            int index = 0;
-            for (auto &texIt : textureCache) {
-                Texture &Tex = texIt.second;
+            for (int index = 0; index < textureCacheOrder.size(); index++) {
+                std::string key = textureCacheOrder[index];
+                Texture &Tex = textureCache[key].first;
+                std::cout << "Texture #" << index << ": " << key << std::endl;
 
                 glm::ivec2 size;
                 unsigned char *data = stbi_load(Tex.path.c_str(), &size.x, &size.y, nullptr, 4); //req_comp is requested components (components = colour components = channels)
+                unsigned char *resizedData = stbir_resize_uint8_linear(data, size.x, size.y, 0, nullptr, MaxSize.x, MaxSize.y, 0, STBIR_RGBA);
 
                 if (data) { //does data exist?? if so then write it to the 2d texture array
-                    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, index, size.x, size.y, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
+                    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, index, MaxSize.x, MaxSize.y, 1, GL_RGBA, GL_UNSIGNED_BYTE, resizedData);
 
                     //free it now since it exists it needs to be unloaded
                     stbi_image_free(data);
                 }
-
-                index++;
             }
 
             //final stuff
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 
             glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
             //reset
@@ -269,7 +286,7 @@ class Model {
         unsigned int TextureFromFile(const char *path, const std::string &directory) {
             std::string filename = std::string(path);
             filename = directory + '/' + filename;
-            std::cout << "Loading texture: " << filename << std::endl;
+            //std::cout << "Loading texture: " << filename << std::endl;
 
             unsigned int textureID;
             glGenTextures(1, &textureID);
