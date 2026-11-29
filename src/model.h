@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include "stb_image.h"
+#include "stb_image_resize2.h"
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
@@ -245,8 +246,10 @@ class Model {
                 Texture &Tex = texIt.second.first;
                 glm::ivec2 Size;
                 stbi_info(Tex.path.c_str(), &Size.x, &Size.y, nullptr); //idc about channel #
-                MaxSize = glm::max(MaxSize, Size);
+                MaxSize = glm::ivec2(glm::max(MaxSize.x, Size.x), glm::max(MaxSize.y, Size.y));
             }
+
+            std::cout << "MaxSize: " << MaxSize.x << "x" << MaxSize.y << std::endl;
 
             glGenTextures(1, &TextureArrayID);
             glBindTexture(GL_TEXTURE_2D_ARRAY, TextureArrayID);
@@ -259,9 +262,10 @@ class Model {
 
                 glm::ivec2 size;
                 unsigned char *data = stbi_load(Tex.path.c_str(), &size.x, &size.y, nullptr, 4); //req_comp is requested components (components = colour components = channels)
+                unsigned char *resizedData = stbir_resize_uint8_linear(data, size.x, size.y, 0, nullptr, MaxSize.x, MaxSize.y, 0, STBIR_RGBA);
 
                 if (data) { //does data exist?? if so then write it to the 2d texture array
-                    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, index, size.x, size.y, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
+                    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, index, MaxSize.x, MaxSize.y, 1, GL_RGBA, GL_UNSIGNED_BYTE, resizedData);
 
                     //free it now since it exists it needs to be unloaded
                     stbi_image_free(data);
