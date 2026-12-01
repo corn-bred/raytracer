@@ -117,7 +117,7 @@ class Model {
 
                 std::vector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_NORMALS, "texture_normal", NormalIndex);
                 //cerr << "Inserting specular textures...\n";
-                textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
+                textures_loaded.insert(textures_loaded.end(), normalMaps.begin(), normalMaps.end());
 
             }
 
@@ -185,7 +185,7 @@ class Model {
                     mat->Get(AI_MATKEY_EMISSIVE_INTENSITY, EmissiveIntensity);
                     objectHandler.addTriangleEmission(tri.v0, tri.v1, tri.v2, glm::vec3(EmissiveColor.r, EmissiveColor.g, EmissiveColor.b) * EmissiveIntensity);
                 } else {
-                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex); //temp colour
+                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex, NormalIndex); //temp colour
                 }
             }  
 
