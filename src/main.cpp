@@ -49,7 +49,7 @@ inline double random_double(double min, double max) {
 }
 
 double AspectRatio = 16.0/9.0;
-unsigned int WIDTH = 300;
+unsigned int WIDTH = 1080;
 unsigned int HEIGHT = float(WIDTH) / AspectRatio;
 float TextureUpscale = 1.5;
 unsigned int WinWIDTH = WIDTH * TextureUpscale;
@@ -1017,7 +1017,7 @@ int main () {
         SVGFShader.setInt("Width", WIDTH);
         SVGFShader.setInt("Height", HEIGHT);
 
-        int iterationNum = 5;
+        int iterationNum = 0;
         for (int iteration = 0; iteration < iterationNum; iteration++) {
 
             SVGFShader.setInt("Iterations", iteration);

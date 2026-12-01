@@ -40,7 +40,7 @@ struct Object {
 
     int emissive;       // +4, 184 /= 4
 
-    float padding1;     // +4, 192
+    int normalTextureIdx; // +4, 192
 
     float padding2[4];  // +16, 208
 };                      //TOTAL: 208 /= 16

@@ -97,7 +97,7 @@ class Model {
 
             //cerr << "Material processing...\n";
 
-            int DiffuseIndex, SpecularIndex;
+            int DiffuseIndex, SpecularIndex, NormalIndex;
 
             if(mesh->mMaterialIndex >= 0) {
 
@@ -114,6 +114,10 @@ class Model {
                 //cerr << "Inserting specular textures...\n";
                 textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
                 //cerr << "Specular textures loaded.\n";
+
+                std::vector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_NORMALS, "texture_normal", NormalIndex);
+                //cerr << "Inserting specular textures...\n";
+                textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
 
             }
 

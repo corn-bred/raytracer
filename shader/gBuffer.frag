@@ -16,6 +16,7 @@ layout (location = 7) out vec2 gMotion;
 
 uniform int albedoTextureIdx;
 uniform int roughnessTextureIdx;
+uniform int normalTextureIdx;
 
 uniform vec3 Albedo;
 uniform float Roughness;
