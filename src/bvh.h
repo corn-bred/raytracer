@@ -21,29 +21,32 @@ struct Triangle {
     Vertex v0; // +48, 0 /= 16
     Vertex v1; // +48, 48 /= 16
     Vertex v2; // +48, 96 /= 16
-}; // TOTAL: 144 /= 16
+    glm::vec3 Tangent; // +12, 144 !/= 16
+    float padding0; // +4
+    glm::vec3 Bitangent; // +12, 160 !/= 16
+    float padding1; // +4
+}; // TOTAL: 176 /= 16
+//opposed to 144 bytes, diff = 32
 
 struct Object {
-    Triangle triangle;  // +144, 0 /= 16
+    Triangle triangle;  // +176, 0 /= 16
 
-    float roughness;    // +4 = 144 /= 4
-    int roughnessTextureIdx; // +4 148 /= 4
+    float roughness;    // +4 = 176 /= 4
+    int roughnessTextureIdx; // +4 180 /= 4
 
-    float padding0[2];  // +8, 152
+    float padding0[2];  // +8, 184 to 192 /= 16
 
-    glm::vec3 albedo;   // +12, 160 /= 16
-    int albedoTextureIdx; // +4, 172 /= 4
+    glm::vec3 albedo;   // +12, 192 /= 16
+    int albedoTextureIdx; // +4, 204 /= 4
 
-    int dielectric;     // +4, 176 /= 4
+    int dielectric;     // +4, 208 /= 4
 
-    float ior;          // +4, 180 /= 4
+    float ior;          // +4, 212 /= 4
 
-    int emissive;       // +4, 184 /= 4
+    int emissive;       // +4, 216 /= 4
 
-    int normalTextureIdx; // +4, 192
-
-    float padding2[4];  // +16, 208
-};                      //TOTAL: 208 /= 16
+    int normalTextureIdx; // +4, 220 /= 4
+};                      //TOTAL: 224 /= 16
 
 struct BVHNode {
     glm::vec3 BBMin, BBMax;
@@ -322,6 +325,6 @@ class BVH {
 };
 
 static_assert(sizeof(Vertex) == 48, "Vertex size mismatch!");
-static_assert(sizeof(Triangle) == 144, "Triangle size mismatch!");
-static_assert(sizeof(Object) == 208, "Object size mismatch!");
+static_assert(sizeof(Triangle) == 176, "Triangle size mismatch!");
+static_assert(sizeof(Object) == 224, "Object size mismatch!");
 static_assert(sizeof(FlatNode) == 64, "FlatNode size mismatch!");

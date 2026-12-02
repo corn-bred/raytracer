@@ -22,7 +22,7 @@ class ComputeObjectArray {
 
     ComputeObjectArray(std::vector<Object> &objects) : Objects(objects) {}
 
-    void addTriangle(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 albedo = glm::vec3(0.0), float roughness = 1, int AlbedoIdx = -1, int RoughnessIdx = -1, int NormalIdx, float ior = -1.0f) {
+    void addTriangle(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 albedo = glm::vec3(0.0), float roughness = 1, int AlbedoIdx = -1, int RoughnessIdx = -1, int NormalIdx = -1, float ior = -1.0f) {
         int index = Objects.size();
         Objects.push_back(Object());
         Objects[index].triangle.v0 = Vert1;

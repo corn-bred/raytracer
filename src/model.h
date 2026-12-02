@@ -59,7 +59,7 @@ class Model {
         void loadModel(std::string path) {
             Assimp::Importer import;
             std::cerr << "Importing scene...\n";
-            const aiScene *scene = import.ReadFile(path, aiProcess_Triangulate | aiProcess_JoinIdenticalVertices);	
+            const aiScene *scene = import.ReadFile(path, aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_CalcTangentSpace);	
 	
             if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) 
             {
@@ -187,6 +187,8 @@ class Model {
                 } else {
                     objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex, NormalIndex); //temp colour
                 }
+                mesh->mTangents
+                mesh->mBitangents
             }  
 
             //cerr << "Texture creation\n";
