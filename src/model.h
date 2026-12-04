@@ -177,6 +177,9 @@ class Model {
                     tri.v2.Normal.z = mesh->mNormals[i2].z; 
                 }
 
+                tri.Tangent = glm::vec3(mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z);
+                tri.Bitangent = glm::vec3(mesh->mBitangents[i].x, mesh->mBitangents[i].y, mesh->mBitangents[i].z);
+
                 aiMaterial* mat = scene->mMaterials[mesh->mMaterialIndex];
                 aiColor3D EmissiveColor(0.0f, 0.0f, 0.0f);
                 float EmissiveIntensity = 1.0f;
@@ -186,9 +189,7 @@ class Model {
                     objectHandler.addTriangleEmission(tri.v0, tri.v1, tri.v2, glm::vec3(EmissiveColor.r, EmissiveColor.g, EmissiveColor.b) * EmissiveIntensity);
                 } else {
                     objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex, NormalIndex); //temp colour
-                }
-                mesh->mTangents
-                mesh->mBitangents
+                } 
             }  
 
             //cerr << "Texture creation\n";

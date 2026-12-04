@@ -44,8 +44,6 @@ class ComputeObjectArray {
 
         Objects[index].padding0[0] = 0.0f;
         Objects[index].padding0[1] = 0.0f;
-        Objects[index].padding2[0] = 0.0f;
-        Objects[index].padding2[1] = 0.0f;
     }
 
     void addTriangleEmission(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 lightstrength = glm::vec3(4.0), float roughness = 1) {
@@ -65,8 +63,6 @@ class ComputeObjectArray {
 
         Objects[index].padding0[0] = 0.0f;
         Objects[index].padding0[1] = 0.0f;
-        Objects[index].padding2[0] = 0.0f;
-        Objects[index].padding2[1] = 0.0f;
 
         LightIndices.push_back(index);
     }
