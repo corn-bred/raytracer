@@ -22,12 +22,14 @@ class ComputeObjectArray {
 
     ComputeObjectArray(std::vector<Object> &objects) : Objects(objects) {}
 
-    void addTriangle(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 albedo = glm::vec3(0.0), float roughness = 1, int AlbedoIdx = -1, int RoughnessIdx = -1, int NormalIdx = -1, float ior = -1.0f) {
+    void addTriangle(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 Tangent, glm::vec3 Bitangent, glm::vec3 albedo = glm::vec3(0.0), float roughness = 1, int AlbedoIdx = -1, int RoughnessIdx = -1, int NormalIdx = -1, float ior = -1.0f) {
         int index = Objects.size();
         Objects.push_back(Object());
         Objects[index].triangle.v0 = Vert1;
         Objects[index].triangle.v1 = Vert2;
         Objects[index].triangle.v2 = Vert3;
+        Objects[index].triangle.Tangent = Tangent;
+        Objects[index].triangle.Bitangent = Bitangent;
         Objects[index].roughness = roughness;
         Objects[index].albedo = albedo;
         Objects[index].emissive = 0;
@@ -89,6 +91,9 @@ struct MaterialData {
     float IOR;
 
     bool isEmissor;
+
+    glm::vec3 Tangent;
+    glm::vec3 Bitangent;
 };
 
 struct MaterialKey {
@@ -100,6 +105,8 @@ struct MaterialKey {
     bool isDielectric;
     float IOR;
     bool isEmissor;
+    glm::vec3 Tangent;
+    glm::vec3 Bitangent;
 
     bool operator<(const MaterialKey& other) const { // glm::vec3 does not have a comparison operator
         if (albedoIdx != other.albedoIdx) return albedoIdx < other.albedoIdx;
@@ -116,6 +123,14 @@ struct MaterialKey {
         if (isDielectric != other.isDielectric) return isDielectric < other.isDielectric;
         
         if (IOR != other.IOR) return IOR < other.IOR;
+
+        if (Tangent.x != other.Tangent.x) return Tangent.x < other.Tangent.x;
+        if (Tangent.y != other.Tangent.y) return Tangent.y < other.Tangent.y;
+        if (Tangent.z != other.Tangent.z) return Tangent.z < other.Tangent.z;
+
+        if (Bitangent.x != other.Bitangent.x) return Bitangent.x < other.Bitangent.x;
+        if (Bitangent.y != other.Bitangent.y) return Bitangent.y < other.Bitangent.y;
+        if (Bitangent.z != other.Bitangent.z) return Bitangent.z < other.Bitangent.z;
         
         return isEmissor < other.isEmissor; 
     }
@@ -149,7 +164,9 @@ class GBufferManager {
             bool isDielectric = _Objects[i].dielectric;
             float IOR = _Objects[i].ior;
             bool isEmissor = _Objects[i].emissive;
-            MaterialGroups [ MaterialKey {albedoIdx, roughnessIdx, normalIdx, fallbackAlbedo, fallbackRoughness, isDielectric, IOR, isEmissor} ] .push_back(i);
+            glm::vec3 tangent = _Objects[i].triangle.Tangent;
+            glm::vec3 bitangent = _Objects[i].triangle.Bitangent;
+            MaterialGroups [ MaterialKey {albedoIdx, roughnessIdx, normalIdx, fallbackAlbedo, fallbackRoughness, isDielectric, IOR, isEmissor, tangent, bitangent} ] .push_back(i);
         }
 
         std::vector<VertexData> vboData;
@@ -164,6 +181,8 @@ class GBufferManager {
             bool isDielectric = pair.first.isDielectric;
             float IOR = pair.first.IOR;
             bool isEmissor = pair.first.isEmissor;
+            glm::vec3 tangent = pair.first.Tangent;
+            glm::vec3 bitangent = pair.first.Bitangent;
 
             const std::vector<int> &ObjectIndices = pair.second;
 
@@ -177,6 +196,8 @@ class GBufferManager {
             data.isDielectric = isDielectric;
             data.IOR = IOR;
             data.isEmissor = isEmissor;
+            data.Tangent = tangent;
+            data.Bitangent = bitangent;
 
             for (int ObjectIdx : ObjectIndices) {
                 auto &x = _Objects[ObjectIdx];
@@ -214,6 +235,8 @@ class GBufferManager {
             _LinkedShader.setBool("isDielectric", material.isDielectric);
             _LinkedShader.setFloat("IOR", material.IOR);
             _LinkedShader.setBool("isEmissor", material.isEmissor);
+            _LinkedShader.setVec3("Tangent", material.Tangent);
+            _LinkedShader.setVec3("Bitangent", material.Bitangent);
                 
             glDrawArrays(GL_TRIANGLES, material.StartData, material.DataCount);
         }

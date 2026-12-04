@@ -32,6 +32,9 @@ uniform mat4 prevView;
 uniform mat4 prevProjection;
 uniform vec2 Resolution;
 
+uniform vec3 Tangent;
+uniform vec3 Bitangent;
+
 void main() {
     gPosition = vec4(FragPos, 1.0);
     
