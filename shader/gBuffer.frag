@@ -4,6 +4,7 @@ in vec3 Normal;
 in vec3 FragPos;
 in vec2 TexCoords;
 in vec2 MotionVectorUV;
+in mat3 TBN;
 
 layout (location = 0) out vec4 gPosition;
 layout (location = 1) out vec3 gNormal;
@@ -32,13 +33,16 @@ uniform mat4 prevView;
 uniform mat4 prevProjection;
 uniform vec2 Resolution;
 
-uniform vec3 Tangent;
-uniform vec3 Bitangent;
-
 void main() {
     gPosition = vec4(FragPos, 1.0);
     
-    gNormal = normalize(Normal);
+    if (normalTextureIdx >= 0) {
+        vec3 localNormal = vec3(textureLod(MeshTextures, vec3 TexCoords, float(albedoTextureIdx), 0.0).rgb);
+        localNormal = localNormal * 2.0 - 1.0;
+        vec3 worldNormal = normalize(TBN * localNormal);
+        gNormal = worldNormal;
+    } else
+        gNormal = normalize(Normal);
 
     if (albedoTextureIdx >= 0)
         gAlbedo = vec4(textureLod(MeshTextures, vec3(TexCoords, float(albedoTextureIdx)), 0.0).rgb, 1.0);
