@@ -106,19 +106,19 @@ class Model {
                 aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
 
                 std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse", DiffuseIndex);
-                //cerr << "Inserting diffuse textures...\n";
+                std::cout << "Inserting diffuse textures...\n";
                 textures_loaded.insert(textures_loaded.end(), diffuseMaps.begin(), diffuseMaps.end());
-                //cerr << "Diffuse textures loaded.";
+                std::cout << "Diffuse textures loaded.";
 
                 std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular", SpecularIndex);
-                //cerr << "Inserting specular textures...\n";
+                std::cout << "Inserting specular textures...\n";
                 textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
-                //cerr << "Specular textures loaded.\n";
+                std::cout << "Specular textures loaded.\n";
 
                 std::vector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_NORMALS, "texture_normal", NormalIndex);
-                //cerr << "Inserting specular textures...\n";
+                std::cout << "Inserting normal textures...\n";
                 textures_loaded.insert(textures_loaded.end(), normalMaps.begin(), normalMaps.end());
-
+                std::cout << "Normal textures loaded.\n";
             }
 
             //cerr << "EBO creation\n";
@@ -126,11 +126,14 @@ class Model {
             // indices
 
             for (unsigned int i = 0; i < mesh->mNumFaces; i++) {
+                //std::cout << "New triangle" << std::endl;
                 Triangle tri;
                 aiFace face = mesh->mFaces[i];
                 unsigned int i0 = face.mIndices[0];
                 unsigned int i1 = face.mIndices[1];
                 unsigned int i2 = face.mIndices[2];
+
+                std::cout << "Flag 1" << std::endl;
 
                 tri.v0.Position = glm::vec3(mesh->mVertices[i0].x, mesh->mVertices[i0].y, mesh->mVertices[i0].z) * Scale;
                 if (mesh->mTextureCoords[0]) { // does the mesh contain texture coordinates?
@@ -177,24 +180,33 @@ class Model {
                     tri.v2.Normal.z = mesh->mNormals[i2].z; 
                 }
 
-                tri.Tangent = glm::vec3(mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z);
-                tri.Bitangent = glm::vec3(mesh->mBitangents[i].x, mesh->mBitangents[i].y, mesh->mBitangents[i].z);
+                std::cout << "Flag 2" << std::endl;
+                if (mesh->HasTangentsAndBitangents()) {
+                    tri.Tangent.x = mesh->mTangents[i].x;
+                    tri.Tangent.y = mesh->mTangents[i].y; 
+                    tri.Tangent.z = mesh->mTangents[i].z;
+
+                    tri.Bitangent.x = mesh->mBitangents[i].x; 
+                    tri.Bitangent.y = mesh->mBitangents[i].y;
+                    tri.Bitangent.z = mesh->mBitangents[i].z;
+                }
 
                 aiMaterial* mat = scene->mMaterials[mesh->mMaterialIndex];
                 aiColor3D EmissiveColor(0.0f, 0.0f, 0.0f);
                 float EmissiveIntensity = 1.0f;
 
+                //std::cout << "Pushing triangle..." << std::endl;
+
                 if (mat->Get(AI_MATKEY_COLOR_EMISSIVE, EmissiveColor) == AI_SUCCESS && (EmissiveColor.r > 0.0 || EmissiveColor.g > 0.0 || EmissiveColor.b > 0.0)) {
                     mat->Get(AI_MATKEY_EMISSIVE_INTENSITY, EmissiveIntensity);
                     objectHandler.addTriangleEmission(tri.v0, tri.v1, tri.v2, glm::vec3(EmissiveColor.r, EmissiveColor.g, EmissiveColor.b) * EmissiveIntensity);
                 } else {
-                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex, NormalIndex); //temp colour
-                } 
+                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, tri.Tangent, tri.Bitangent, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex, NormalIndex); //temp colour
+                }
+                //std::cout << "Triangle pushed." << std::endl;
             }  
 
-            //cerr << "Texture creation\n";
-
-            //cerr << "Mesh processing complete. Returning...\n";
+            //std::cout << "Mesh processing complete. Returning...\n";
             std::cout << "Mesh has " << mesh->mNumVertices << " vertices and " << mesh->mNumFaces << " faces." << std::endl;
         }  
 

@@ -13,40 +13,44 @@ struct Vertex {
     float padding0; // +4, 16
     glm::vec3 Normal; // +12, 16 /= 16
     float padding1; // +4, 32
+    glm::vec3 Tangent; // +12, 144 !/= 16
+    float padding2; // +4
+    glm::vec3 Bitangent; // +12, 160 !/= 16
+    float padding3;
     glm::vec2 TexCoords; // +8, 32 /= 16
-    float padding2[2]; // +8, 48
-}; // TOTAL: 48 /= 16
+    float padding4[2]; // +8, 48
+}; // TOTAL: 80 /= 16
 
 struct Triangle {
-    Vertex v0; // +48, 0 /= 16
-    Vertex v1; // +48, 48 /= 16
-    Vertex v2; // +48, 96 /= 16
-    glm::vec3 Tangent; // +12, 144 !/= 16
+    Vertex v0; // +80, 0 /= 16
+    Vertex v1; // +80, 80 /= 16
+    Vertex v2; // +80, 160 /= 16
+    glm::vec3 Tangent; // +12, 240 !/= 16
     float padding0; // +4
-    glm::vec3 Bitangent; // +12, 160 !/= 16
+    glm::vec3 Bitangent; // +12, 256 !/= 16
     float padding1; // +4
-}; // TOTAL: 176 /= 16
-//opposed to 144 bytes, diff = 32
+}; // TOTAL: 272 /= 16
+//opposed to 176 bytes, diff = 96
 
 struct Object {
-    Triangle triangle;  // +176, 0 /= 16
+    Triangle triangle;  // +272, 0 /= 16
 
-    float roughness;    // +4 = 176 /= 4
-    int roughnessTextureIdx; // +4 180 /= 4
+    float roughness;    // +4 = 272 /= 4
+    int roughnessTextureIdx; // +4 276 /= 4
 
-    float padding0[2];  // +8, 184 to 192 /= 16
+    float padding0[2];  // +8, 280 to 288 /= 16
 
-    glm::vec3 albedo;   // +12, 192 /= 16
-    int albedoTextureIdx; // +4, 204 /= 4
+    glm::vec3 albedo;   // +12, 288 /= 16
+    int albedoTextureIdx; // +4, 300 /= 4
 
-    int dielectric;     // +4, 208 /= 4
+    int dielectric;     // +4, 304 /= 4
 
-    float ior;          // +4, 212 /= 4
+    float ior;          // +4, 308 /= 4
 
-    int emissive;       // +4, 216 /= 4
+    int emissive;       // +4, 312 /= 4
 
-    int normalTextureIdx; // +4, 220 /= 4
-};                      //TOTAL: 224 /= 16
+    int normalTextureIdx; // +4, 316 /= 4
+};                      //TOTAL: 320 /= 16
 
 struct BVHNode {
     glm::vec3 BBMin, BBMax;
@@ -324,7 +328,7 @@ class BVH {
     }
 };
 
-static_assert(sizeof(Vertex) == 48, "Vertex size mismatch!");
-static_assert(sizeof(Triangle) == 176, "Triangle size mismatch!");
-static_assert(sizeof(Object) == 224, "Object size mismatch!");
+static_assert(sizeof(Vertex) == 80, "Vertex size mismatch!");
+static_assert(sizeof(Triangle) == 272, "Triangle size mismatch!");
+static_assert(sizeof(Object) == 320, "Object size mismatch!");
 static_assert(sizeof(FlatNode) == 64, "FlatNode size mismatch!");

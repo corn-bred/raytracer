@@ -30,6 +30,12 @@ target_link_libraries( ${PROJECT_NAME} PRIVATE
     z
 )
 
+target_link_options ( ${PROJECT_NAME} PRIVATE 
+    -O0
+    -Wall
+    -Wextra
+)
+
 #imgui
 
 include(FetchContent)

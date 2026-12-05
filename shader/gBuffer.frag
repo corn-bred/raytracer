@@ -37,7 +37,7 @@ void main() {
     gPosition = vec4(FragPos, 1.0);
     
     if (normalTextureIdx >= 0) {
-        vec3 localNormal = vec3(textureLod(MeshTextures, vec3 TexCoords, float(albedoTextureIdx), 0.0).rgb);
+        vec3 localNormal = vec3(textureLod(MeshTextures, vec3 (TexCoords, float(normalTextureIdx)), 0.0).rgb);
         localNormal = localNormal * 2.0 - 1.0;
         vec3 worldNormal = normalize(TBN * localNormal);
         gNormal = worldNormal;
