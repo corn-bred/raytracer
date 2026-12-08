@@ -122,15 +122,15 @@ vec3 RayAt(inout Ray ray, float t) {
 //      BVH
 
 struct Vertex {
-    glm::vec3 Position; // +12, 0 /= 16
+    vec3 Position; // +12, 0 /= 16
     float padding0; // +4, 16
-    glm::vec3 Normal; // +12, 16 /= 16
+    vec3 Normal; // +12, 16 /= 16
     float padding1; // +4, 32
-    glm::vec3 Tangent; // +12, 144 !/= 16
+    vec3 Tangent; // +12, 144 !/= 16
     float padding2; // +4
-    glm::vec3 Bitangent; // +12, 160 !/= 16
+    vec3 Bitangent; // +12, 160 !/= 16
     float padding3;
-    glm::vec2 TexCoords; // +8, 32 /= 16
+    vec2 TexCoords; // +8, 32 /= 16
     float padding4[2]; // +8, 48
 }; // TOTAL: 80 /= 16
 
@@ -230,7 +230,7 @@ struct Object {
 
     float padding0[2];  // +8, 248 to 256 /= 16
 
-    glm::vec3 albedo;   // +12, 256 /= 16
+    vec3 albedo;   // +12, 256 /= 16
     int albedoTextureIdx; // +4, 268 /= 4
 
     int dielectric;     // +4, 272 /= 4

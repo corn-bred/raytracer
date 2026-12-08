@@ -133,7 +133,7 @@ class Model {
                 unsigned int i1 = face.mIndices[1];
                 unsigned int i2 = face.mIndices[2];
 
-                std::cout << "Flag 1" << std::endl;
+                //std::cout << "Flag 1" << std::endl;
 
                 tri.v0.Position = glm::vec3(mesh->mVertices[i0].x, mesh->mVertices[i0].y, mesh->mVertices[i0].z) * Scale;
                 if (mesh->mTextureCoords[0]) { // does the mesh contain texture coordinates?
@@ -148,6 +148,15 @@ class Model {
                     tri.v0.Normal.x = mesh->mNormals[i0].x;
                     tri.v0.Normal.y = mesh->mNormals[i0].y;
                     tri.v0.Normal.z = mesh->mNormals[i0].z; 
+                }
+                if (mesh->HasTangentsAndBitangents()) {
+                    tri.v0.Tangent.x = mesh->mTangents[i0].x;
+                    tri.v0.Tangent.y = mesh->mTangents[i0].y; 
+                    tri.v0.Tangent.z = mesh->mTangents[i0].z;
+
+                    tri.v0.Bitangent.x = mesh->mBitangents[i0].x; 
+                    tri.v0.Bitangent.y = mesh->mBitangents[i0].y;
+                    tri.v0.Bitangent.z = mesh->mBitangents[i0].z;
                 }
 
                 tri.v1.Position = glm::vec3(mesh->mVertices[i1].x, mesh->mVertices[i1].y, mesh->mVertices[i1].z) * Scale;
@@ -164,6 +173,15 @@ class Model {
                     tri.v1.Normal.y = mesh->mNormals[i1].y;
                     tri.v1.Normal.z = mesh->mNormals[i1].z; 
                 }
+                if (mesh->HasTangentsAndBitangents()) {
+                    tri.v1.Tangent.x = mesh->mTangents[i1].x;
+                    tri.v1.Tangent.y = mesh->mTangents[i1].y; 
+                    tri.v1.Tangent.z = mesh->mTangents[i1].z;
+
+                    tri.v1.Bitangent.x = mesh->mBitangents[i1].x; 
+                    tri.v1.Bitangent.y = mesh->mBitangents[i1].y;
+                    tri.v1.Bitangent.z = mesh->mBitangents[i1].z;
+                }
 
                 tri.v2.Position = glm::vec3(mesh->mVertices[i2].x, mesh->mVertices[i2].y, mesh->mVertices[i2].z) * Scale;
                 if (mesh->mTextureCoords[0]) { // does the mesh contain texture coordinates?
@@ -179,16 +197,14 @@ class Model {
                     tri.v2.Normal.y = mesh->mNormals[i2].y;
                     tri.v2.Normal.z = mesh->mNormals[i2].z; 
                 }
-
-                std::cout << "Flag 2" << std::endl;
                 if (mesh->HasTangentsAndBitangents()) {
-                    tri.Tangent.x = mesh->mTangents[i].x;
-                    tri.Tangent.y = mesh->mTangents[i].y; 
-                    tri.Tangent.z = mesh->mTangents[i].z;
+                    tri.v2.Tangent.x = mesh->mTangents[i2].x;
+                    tri.v2.Tangent.y = mesh->mTangents[i2].y; 
+                    tri.v2.Tangent.z = mesh->mTangents[i2].z;
 
-                    tri.Bitangent.x = mesh->mBitangents[i].x; 
-                    tri.Bitangent.y = mesh->mBitangents[i].y;
-                    tri.Bitangent.z = mesh->mBitangents[i].z;
+                    tri.v2.Bitangent.x = mesh->mBitangents[i2].x; 
+                    tri.v2.Bitangent.y = mesh->mBitangents[i2].y;
+                    tri.v2.Bitangent.z = mesh->mBitangents[i2].z;
                 }
 
                 aiMaterial* mat = scene->mMaterials[mesh->mMaterialIndex];
@@ -201,7 +217,7 @@ class Model {
                     mat->Get(AI_MATKEY_EMISSIVE_INTENSITY, EmissiveIntensity);
                     objectHandler.addTriangleEmission(tri.v0, tri.v1, tri.v2, glm::vec3(EmissiveColor.r, EmissiveColor.g, EmissiveColor.b) * EmissiveIntensity);
                 } else {
-                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, tri.Tangent, tri.Bitangent, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex, NormalIndex); //temp colour
+                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex, NormalIndex); //temp colour
                 }
                 //std::cout << "Triangle pushed." << std::endl;
             }  
@@ -217,13 +233,14 @@ class Model {
             //std::cout << "Material count: " << mat->GetTextureCount(type) << "\n";
 
             //std::cout << mat->GetTextureCount(type) << std::endl;
+            TexIndex = 0;
             if (mat->GetTextureCount(type) == 0) TexIndex = -1;
 
             for (unsigned int i = 0; i < mat->GetTextureCount(type); i++) {
                 //std::cout << "Material #" << i << "\n";
 
                 aiString str;
-                mat->GetTexture(type, 0, &str);
+                mat->GetTexture(type, i, &str);
 
                 std::string fullPath = directory + '/' + str.C_Str();
 
@@ -287,12 +304,13 @@ class Model {
                     glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, index, MaxSize.x, MaxSize.y, 1, GL_RGBA, GL_UNSIGNED_BYTE, resizedData);
 
                     //free it now since it exists it needs to be unloaded
+                    stbi_image_free(resizedData);
                     stbi_image_free(data);
                 }
             }
 
             //final stuff
-            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);

@@ -22,14 +22,12 @@ class ComputeObjectArray {
 
     ComputeObjectArray(std::vector<Object> &objects) : Objects(objects) {}
 
-    void addTriangle(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 Tangent, glm::vec3 Bitangent, glm::vec3 albedo = glm::vec3(0.0), float roughness = 1, int AlbedoIdx = -1, int RoughnessIdx = -1, int NormalIdx = -1, float ior = -1.0f) {
+    void addTriangle(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 albedo = glm::vec3(0.0), float roughness = 1, int AlbedoIdx = -1, int RoughnessIdx = -1, int NormalIdx = -1, float ior = -1.0f) {
         int index = Objects.size();
         Objects.push_back(Object());
         Objects[index].triangle.v0 = Vert1;
         Objects[index].triangle.v1 = Vert2;
         Objects[index].triangle.v2 = Vert3;
-        Objects[index].triangle.Tangent = Tangent;
-        Objects[index].triangle.Bitangent = Bitangent;
         Objects[index].roughness = roughness;
         Objects[index].albedo = albedo;
         Objects[index].emissive = 0;
@@ -74,6 +72,8 @@ struct VertexData {
     glm::vec3 Position;
     glm::vec3 Normal;
     glm::vec2 TexCoords;
+    glm::vec3 Tangent;
+    glm::vec3 Bitangent;
 };
 
 struct MaterialData {
@@ -105,13 +105,12 @@ struct MaterialKey {
     bool isDielectric;
     float IOR;
     bool isEmissor;
-    glm::vec3 Tangent;
-    glm::vec3 Bitangent;
 
     bool operator<(const MaterialKey& other) const { // glm::vec3 does not have a comparison operator
         if (albedoIdx != other.albedoIdx) return albedoIdx < other.albedoIdx;
         
         if (roughnessIdx != other.roughnessIdx) return roughnessIdx < other.roughnessIdx;
+        
         if (normalIdx != other.normalIdx) return normalIdx < other.normalIdx;
         
         if (fallbackAlbedo.x != other.fallbackAlbedo.x) return fallbackAlbedo.x < other.fallbackAlbedo.x;
@@ -123,14 +122,6 @@ struct MaterialKey {
         if (isDielectric != other.isDielectric) return isDielectric < other.isDielectric;
         
         if (IOR != other.IOR) return IOR < other.IOR;
-
-        if (Tangent.x != other.Tangent.x) return Tangent.x < other.Tangent.x;
-        if (Tangent.y != other.Tangent.y) return Tangent.y < other.Tangent.y;
-        if (Tangent.z != other.Tangent.z) return Tangent.z < other.Tangent.z;
-
-        if (Bitangent.x != other.Bitangent.x) return Bitangent.x < other.Bitangent.x;
-        if (Bitangent.y != other.Bitangent.y) return Bitangent.y < other.Bitangent.y;
-        if (Bitangent.z != other.Bitangent.z) return Bitangent.z < other.Bitangent.z;
         
         return isEmissor < other.isEmissor; 
     }
@@ -164,9 +155,7 @@ class GBufferManager {
             bool isDielectric = _Objects[i].dielectric;
             float IOR = _Objects[i].ior;
             bool isEmissor = _Objects[i].emissive;
-            glm::vec3 tangent = _Objects[i].triangle.Tangent;
-            glm::vec3 bitangent = _Objects[i].triangle.Bitangent;
-            MaterialGroups [ MaterialKey {albedoIdx, roughnessIdx, normalIdx, fallbackAlbedo, fallbackRoughness, isDielectric, IOR, isEmissor, tangent, bitangent} ] .push_back(i);
+            MaterialGroups [ MaterialKey {albedoIdx, roughnessIdx, normalIdx, fallbackAlbedo, fallbackRoughness, isDielectric, IOR, isEmissor} ] .push_back(i);
         }
 
         std::vector<VertexData> vboData;
@@ -181,8 +170,6 @@ class GBufferManager {
             bool isDielectric = pair.first.isDielectric;
             float IOR = pair.first.IOR;
             bool isEmissor = pair.first.isEmissor;
-            glm::vec3 tangent = pair.first.Tangent;
-            glm::vec3 bitangent = pair.first.Bitangent;
 
             const std::vector<int> &ObjectIndices = pair.second;
 
@@ -196,16 +183,14 @@ class GBufferManager {
             data.isDielectric = isDielectric;
             data.IOR = IOR;
             data.isEmissor = isEmissor;
-            data.Tangent = tangent;
-            data.Bitangent = bitangent;
 
             for (int ObjectIdx : ObjectIndices) {
                 auto &x = _Objects[ObjectIdx];
-                vboData.push_back({x.triangle.v0.Position, x.triangle.v0.Normal, x.triangle.v0.TexCoords});
+                vboData.push_back({x.triangle.v0.Position, x.triangle.v0.Normal, x.triangle.v0.TexCoords, x.triangle.v0.Tangent, x.triangle.v0.Bitangent});
 
-                vboData.push_back({x.triangle.v1.Position, x.triangle.v1.Normal, x.triangle.v1.TexCoords});
+                vboData.push_back({x.triangle.v1.Position, x.triangle.v1.Normal, x.triangle.v1.TexCoords, x.triangle.v1.Tangent, x.triangle.v1.Bitangent});
 
-                vboData.push_back({x.triangle.v2.Position, x.triangle.v2.Normal, x.triangle.v2.TexCoords});
+                vboData.push_back({x.triangle.v2.Position, x.triangle.v2.Normal, x.triangle.v2.TexCoords, x.triangle.v2.Tangent, x.triangle.v2.Bitangent});
             }
 
             data.DataCount = vboData.size() - data.StartData;
@@ -213,9 +198,11 @@ class GBufferManager {
         }
 
         _Data = new VertexBuffer(vboData.data(), vboData.size() * sizeof(VertexData), GL_STATIC_DRAW);
-        _Data->addAttribute(0, 3, GL_FLOAT, 8, 0);
-        _Data->addAttribute(1, 3, GL_FLOAT, 8, 3);
-        _Data->addAttribute(2, 2, GL_FLOAT, 8, 6);
+        _Data->addAttribute(0, 3, GL_FLOAT, 14, 0);
+        _Data->addAttribute(1, 3, GL_FLOAT, 14, 3);
+        _Data->addAttribute(2, 2, GL_FLOAT, 14, 6);
+        _Data->addAttribute(3, 3, GL_FLOAT, 14, 8);
+        _Data->addAttribute(4, 3, GL_FLOAT, 14, 11);
 
         _LinkedShader.use();
         _Data->bind();
@@ -235,8 +222,6 @@ class GBufferManager {
             _LinkedShader.setBool("isDielectric", material.isDielectric);
             _LinkedShader.setFloat("IOR", material.IOR);
             _LinkedShader.setBool("isEmissor", material.isEmissor);
-            _LinkedShader.setVec3("Tangent", material.Tangent);
-            _LinkedShader.setVec3("Bitangent", material.Bitangent);
                 
             glDrawArrays(GL_TRIANGLES, material.StartData, material.DataCount);
         }
