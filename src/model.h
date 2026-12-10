@@ -106,19 +106,19 @@ class Model {
                 aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
 
                 std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse", DiffuseIndex);
-                std::cout << "Inserting diffuse textures...\n";
+                //std::cout << "Inserting diffuse textures...\n";
                 textures_loaded.insert(textures_loaded.end(), diffuseMaps.begin(), diffuseMaps.end());
-                std::cout << "Diffuse textures loaded.";
+                //std::cout << "Diffuse textures loaded.";
 
                 std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular", SpecularIndex);
-                std::cout << "Inserting specular textures...\n";
+                //std::cout << "Inserting specular textures...\n";
                 textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
-                std::cout << "Specular textures loaded.\n";
+                //std::cout << "Specular textures loaded.\n";
 
                 std::vector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_NORMALS, "texture_normal", NormalIndex);
-                std::cout << "Inserting normal textures...\n";
+                //std::cout << "Inserting normal textures...\n";
                 textures_loaded.insert(textures_loaded.end(), normalMaps.begin(), normalMaps.end());
-                std::cout << "Normal textures loaded.\n";
+                //std::cout << "Normal textures loaded.\n";
             }
 
             //cerr << "EBO creation\n";
@@ -262,7 +262,7 @@ class Model {
 
                 textureCache[fullPath].first = texture;
 
-                std::cout << "new texture, binded to TexIndex = " << textureCacheOrder.size() << std::endl;
+                std::cout << "new texture, type " << typeName << ", binded to TexIndex = " << textureCacheOrder.size() << std::endl;
                 TexIndex = textureCacheOrder.size();
                 textureCacheOrder.push_back(fullPath);
 
@@ -284,6 +284,7 @@ class Model {
                 stbi_info(Tex.path.c_str(), &Size.x, &Size.y, nullptr); //idc about channel #
                 MaxSize = glm::ivec2(glm::max(MaxSize.x, Size.x), glm::max(MaxSize.y, Size.y));
             }
+            MaxSize /= 2;
 
             std::cout << "MaxSize: " << MaxSize.x << "x" << MaxSize.y << std::endl;
 
