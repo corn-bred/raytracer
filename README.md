@@ -47,7 +47,7 @@ Another example image:
 
 Pathtraced example image:
 
-![pathtraced](image-2.png)
+![pathtraced](image-3.png)
 
 Specs:
 CPU: AMD Ryzen 5 4500 6-Core Processor
