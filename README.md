@@ -45,6 +45,10 @@ Another example image:
  
 ![example image](image-1.png)
 
+Pathtraced example image:
+
+![pathtraced](image-2.png)
+
 Specs:
 CPU: AMD Ryzen 5 4500 6-Core Processor
 GPU: NVIDIA GTX 1070
