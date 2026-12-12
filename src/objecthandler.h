@@ -22,7 +22,7 @@ class ComputeObjectArray {
 
     ComputeObjectArray(std::vector<Object> &objects) : Objects(objects) {}
 
-    void addTriangle(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 albedo = glm::vec3(0.0), float roughness = 1, int AlbedoIdx = -1, int RoughnessIdx = -1, float ior = -1.0f) {
+    void addTriangle(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 albedo = glm::vec3(0.0), float roughness = 1, int AlbedoIdx = -1, int RoughnessIdx = -1, int NormalIdx = -1, float ior = -1.0f) {
         int index = Objects.size();
         Objects.push_back(Object());
         Objects[index].triangle.v0 = Vert1;
@@ -33,6 +33,7 @@ class ComputeObjectArray {
         Objects[index].emissive = 0;
         Objects[index].albedoTextureIdx = AlbedoIdx;
         Objects[index].roughnessTextureIdx = RoughnessIdx;
+        Objects[index].normalTextureIdx = NormalIdx;
         
         if (ior >= 0) {
             Objects[index].dielectric = 1;
@@ -43,8 +44,6 @@ class ComputeObjectArray {
 
         Objects[index].padding0[0] = 0.0f;
         Objects[index].padding0[1] = 0.0f;
-        Objects[index].padding2[0] = 0.0f;
-        Objects[index].padding2[1] = 0.0f;
     }
 
     void addTriangleEmission(Vertex Vert1, Vertex Vert2, Vertex Vert3, glm::vec3 lightstrength = glm::vec3(4.0), float roughness = 1) {
@@ -58,13 +57,12 @@ class ComputeObjectArray {
         Objects[index].emissive = 1;
         Objects[index].albedoTextureIdx = -1;
         Objects[index].roughnessTextureIdx = -1;
+        Objects[index].normalTextureIdx = -1;
         
         Objects[index].dielectric = 0;
 
         Objects[index].padding0[0] = 0.0f;
         Objects[index].padding0[1] = 0.0f;
-        Objects[index].padding2[0] = 0.0f;
-        Objects[index].padding2[1] = 0.0f;
 
         LightIndices.push_back(index);
     }
@@ -74,6 +72,8 @@ struct VertexData {
     glm::vec3 Position;
     glm::vec3 Normal;
     glm::vec2 TexCoords;
+    glm::vec3 Tangent;
+    glm::vec3 Bitangent;
 };
 
 struct MaterialData {
@@ -82,6 +82,7 @@ struct MaterialData {
 
     int AlbedoIdx = -1;
     int RoughnessIdx = -1;
+    int NormalIdx = -1;
 
     glm::vec3 fallbackAlbedo;
     float fallbackRoughness;
@@ -90,11 +91,15 @@ struct MaterialData {
     float IOR;
 
     bool isEmissor;
+
+    glm::vec3 Tangent;
+    glm::vec3 Bitangent;
 };
 
 struct MaterialKey {
     int albedoIdx;
     int roughnessIdx;
+    int normalIdx;
     glm::vec3 fallbackAlbedo;
     float fallbackRoughness;
     bool isDielectric;
@@ -105,6 +110,8 @@ struct MaterialKey {
         if (albedoIdx != other.albedoIdx) return albedoIdx < other.albedoIdx;
         
         if (roughnessIdx != other.roughnessIdx) return roughnessIdx < other.roughnessIdx;
+        
+        if (normalIdx != other.normalIdx) return normalIdx < other.normalIdx;
         
         if (fallbackAlbedo.x != other.fallbackAlbedo.x) return fallbackAlbedo.x < other.fallbackAlbedo.x;
         if (fallbackAlbedo.y != other.fallbackAlbedo.y) return fallbackAlbedo.y < other.fallbackAlbedo.y;
@@ -142,12 +149,13 @@ class GBufferManager {
         for (int i = 0; i < _Objects.size(); i++) {
             int albedoIdx = _Objects[i].albedoTextureIdx;
             int roughnessIdx = _Objects[i].roughnessTextureIdx;
+            int normalIdx = _Objects[i].normalTextureIdx;
             glm::vec3 fallbackAlbedo = _Objects[i].albedo;
             float fallbackRoughness = _Objects[i].roughness;
             bool isDielectric = _Objects[i].dielectric;
             float IOR = _Objects[i].ior;
             bool isEmissor = _Objects[i].emissive;
-            MaterialGroups [ MaterialKey {albedoIdx, roughnessIdx, fallbackAlbedo, fallbackRoughness, isDielectric, IOR, isEmissor} ] .push_back(i);
+            MaterialGroups [ MaterialKey {albedoIdx, roughnessIdx, normalIdx, fallbackAlbedo, fallbackRoughness, isDielectric, IOR, isEmissor} ] .push_back(i);
         }
 
         std::vector<VertexData> vboData;
@@ -156,6 +164,7 @@ class GBufferManager {
         for (const auto &pair : MaterialGroups) {
             int albedoIdx = pair.first.albedoIdx;
             int roughnessIdx = pair.first.roughnessIdx;
+            int normalIdx = pair.first.normalIdx;
             glm::vec3 fallbackAlbedo = pair.first.fallbackAlbedo;
             float fallbackRoughness = pair.first.fallbackRoughness;
             bool isDielectric = pair.first.isDielectric;
@@ -168,6 +177,7 @@ class GBufferManager {
             data.StartData = vboData.size();
             data.AlbedoIdx = albedoIdx;
             data.RoughnessIdx = roughnessIdx;
+            data.NormalIdx = normalIdx;
             data.fallbackAlbedo = fallbackAlbedo;
             data.fallbackRoughness = fallbackRoughness;
             data.isDielectric = isDielectric;
@@ -176,11 +186,11 @@ class GBufferManager {
 
             for (int ObjectIdx : ObjectIndices) {
                 auto &x = _Objects[ObjectIdx];
-                vboData.push_back({x.triangle.v0.Position, x.triangle.v0.Normal, x.triangle.v0.TexCoords});
+                vboData.push_back({x.triangle.v0.Position, x.triangle.v0.Normal, x.triangle.v0.TexCoords, x.triangle.v0.Tangent, x.triangle.v0.Bitangent});
 
-                vboData.push_back({x.triangle.v1.Position, x.triangle.v1.Normal, x.triangle.v1.TexCoords});
+                vboData.push_back({x.triangle.v1.Position, x.triangle.v1.Normal, x.triangle.v1.TexCoords, x.triangle.v1.Tangent, x.triangle.v1.Bitangent});
 
-                vboData.push_back({x.triangle.v2.Position, x.triangle.v2.Normal, x.triangle.v2.TexCoords});
+                vboData.push_back({x.triangle.v2.Position, x.triangle.v2.Normal, x.triangle.v2.TexCoords, x.triangle.v2.Tangent, x.triangle.v2.Bitangent});
             }
 
             data.DataCount = vboData.size() - data.StartData;
@@ -188,9 +198,11 @@ class GBufferManager {
         }
 
         _Data = new VertexBuffer(vboData.data(), vboData.size() * sizeof(VertexData), GL_STATIC_DRAW);
-        _Data->addAttribute(0, 3, GL_FLOAT, 8, 0);
-        _Data->addAttribute(1, 3, GL_FLOAT, 8, 3);
-        _Data->addAttribute(2, 2, GL_FLOAT, 8, 6);
+        _Data->addAttribute(0, 3, GL_FLOAT, 14, 0);
+        _Data->addAttribute(1, 3, GL_FLOAT, 14, 3);
+        _Data->addAttribute(2, 2, GL_FLOAT, 14, 6);
+        _Data->addAttribute(3, 3, GL_FLOAT, 14, 8);
+        _Data->addAttribute(4, 3, GL_FLOAT, 14, 11);
 
         _LinkedShader.use();
         _Data->bind();
@@ -204,6 +216,7 @@ class GBufferManager {
         for (const auto &material : Materials) {
             _LinkedShader.setInt("albedoTextureIdx", material.AlbedoIdx);
             _LinkedShader.setInt("roughnessTextureIdx", material.RoughnessIdx);
+            _LinkedShader.setInt("normalTextureIdx", material.NormalIdx);
             _LinkedShader.setVec3("Albedo", material.fallbackAlbedo);
             _LinkedShader.setFloat("Roughness", material.fallbackRoughness);
             _LinkedShader.setBool("isDielectric", material.isDielectric);

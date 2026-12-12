@@ -59,7 +59,7 @@ class Model {
         void loadModel(std::string path) {
             Assimp::Importer import;
             std::cerr << "Importing scene...\n";
-            const aiScene *scene = import.ReadFile(path, aiProcess_Triangulate | aiProcess_JoinIdenticalVertices);	
+            const aiScene *scene = import.ReadFile(path, aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_CalcTangentSpace);	
 	
             if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) 
             {
@@ -97,7 +97,7 @@ class Model {
 
             //cerr << "Material processing...\n";
 
-            int DiffuseIndex, SpecularIndex;
+            int DiffuseIndex, SpecularIndex, NormalIndex;
 
             if(mesh->mMaterialIndex >= 0) {
 
@@ -106,15 +106,19 @@ class Model {
                 aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
 
                 std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse", DiffuseIndex);
-                //cerr << "Inserting diffuse textures...\n";
+                //std::cout << "Inserting diffuse textures...\n";
                 textures_loaded.insert(textures_loaded.end(), diffuseMaps.begin(), diffuseMaps.end());
-                //cerr << "Diffuse textures loaded.";
+                //std::cout << "Diffuse textures loaded.";
 
                 std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular", SpecularIndex);
-                //cerr << "Inserting specular textures...\n";
+                //std::cout << "Inserting specular textures...\n";
                 textures_loaded.insert(textures_loaded.end(), specularMaps.begin(), specularMaps.end());
-                //cerr << "Specular textures loaded.\n";
+                //std::cout << "Specular textures loaded.\n";
 
+                std::vector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_NORMALS, "texture_normal", NormalIndex);
+                //std::cout << "Inserting normal textures...\n";
+                textures_loaded.insert(textures_loaded.end(), normalMaps.begin(), normalMaps.end());
+                //std::cout << "Normal textures loaded.\n";
             }
 
             //cerr << "EBO creation\n";
@@ -122,11 +126,14 @@ class Model {
             // indices
 
             for (unsigned int i = 0; i < mesh->mNumFaces; i++) {
+                //std::cout << "New triangle" << std::endl;
                 Triangle tri;
                 aiFace face = mesh->mFaces[i];
                 unsigned int i0 = face.mIndices[0];
                 unsigned int i1 = face.mIndices[1];
                 unsigned int i2 = face.mIndices[2];
+
+                //std::cout << "Flag 1" << std::endl;
 
                 tri.v0.Position = glm::vec3(mesh->mVertices[i0].x, mesh->mVertices[i0].y, mesh->mVertices[i0].z) * Scale;
                 if (mesh->mTextureCoords[0]) { // does the mesh contain texture coordinates?
@@ -141,6 +148,15 @@ class Model {
                     tri.v0.Normal.x = mesh->mNormals[i0].x;
                     tri.v0.Normal.y = mesh->mNormals[i0].y;
                     tri.v0.Normal.z = mesh->mNormals[i0].z; 
+                }
+                if (mesh->HasTangentsAndBitangents()) {
+                    tri.v0.Tangent.x = mesh->mTangents[i0].x;
+                    tri.v0.Tangent.y = mesh->mTangents[i0].y; 
+                    tri.v0.Tangent.z = mesh->mTangents[i0].z;
+
+                    tri.v0.Bitangent.x = mesh->mBitangents[i0].x; 
+                    tri.v0.Bitangent.y = mesh->mBitangents[i0].y;
+                    tri.v0.Bitangent.z = mesh->mBitangents[i0].z;
                 }
 
                 tri.v1.Position = glm::vec3(mesh->mVertices[i1].x, mesh->mVertices[i1].y, mesh->mVertices[i1].z) * Scale;
@@ -157,6 +173,15 @@ class Model {
                     tri.v1.Normal.y = mesh->mNormals[i1].y;
                     tri.v1.Normal.z = mesh->mNormals[i1].z; 
                 }
+                if (mesh->HasTangentsAndBitangents()) {
+                    tri.v1.Tangent.x = mesh->mTangents[i1].x;
+                    tri.v1.Tangent.y = mesh->mTangents[i1].y; 
+                    tri.v1.Tangent.z = mesh->mTangents[i1].z;
+
+                    tri.v1.Bitangent.x = mesh->mBitangents[i1].x; 
+                    tri.v1.Bitangent.y = mesh->mBitangents[i1].y;
+                    tri.v1.Bitangent.z = mesh->mBitangents[i1].z;
+                }
 
                 tri.v2.Position = glm::vec3(mesh->mVertices[i2].x, mesh->mVertices[i2].y, mesh->mVertices[i2].z) * Scale;
                 if (mesh->mTextureCoords[0]) { // does the mesh contain texture coordinates?
@@ -172,22 +197,32 @@ class Model {
                     tri.v2.Normal.y = mesh->mNormals[i2].y;
                     tri.v2.Normal.z = mesh->mNormals[i2].z; 
                 }
+                if (mesh->HasTangentsAndBitangents()) {
+                    tri.v2.Tangent.x = mesh->mTangents[i2].x;
+                    tri.v2.Tangent.y = mesh->mTangents[i2].y; 
+                    tri.v2.Tangent.z = mesh->mTangents[i2].z;
+
+                    tri.v2.Bitangent.x = mesh->mBitangents[i2].x; 
+                    tri.v2.Bitangent.y = mesh->mBitangents[i2].y;
+                    tri.v2.Bitangent.z = mesh->mBitangents[i2].z;
+                }
 
                 aiMaterial* mat = scene->mMaterials[mesh->mMaterialIndex];
                 aiColor3D EmissiveColor(0.0f, 0.0f, 0.0f);
                 float EmissiveIntensity = 1.0f;
 
+                //std::cout << "Pushing triangle..." << std::endl;
+
                 if (mat->Get(AI_MATKEY_COLOR_EMISSIVE, EmissiveColor) == AI_SUCCESS && (EmissiveColor.r > 0.0 || EmissiveColor.g > 0.0 || EmissiveColor.b > 0.0)) {
                     mat->Get(AI_MATKEY_EMISSIVE_INTENSITY, EmissiveIntensity);
                     objectHandler.addTriangleEmission(tri.v0, tri.v1, tri.v2, glm::vec3(EmissiveColor.r, EmissiveColor.g, EmissiveColor.b) * EmissiveIntensity);
                 } else {
-                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex); //temp colour
+                    objectHandler.addTriangle(tri.v0, tri.v1, tri.v2, glm::vec3(1.0), 1.0, DiffuseIndex, SpecularIndex, NormalIndex); //temp colour
                 }
+                //std::cout << "Triangle pushed." << std::endl;
             }  
 
-            //cerr << "Texture creation\n";
-
-            //cerr << "Mesh processing complete. Returning...\n";
+            //std::cout << "Mesh processing complete. Returning...\n";
             std::cout << "Mesh has " << mesh->mNumVertices << " vertices and " << mesh->mNumFaces << " faces." << std::endl;
         }  
 
@@ -198,13 +233,14 @@ class Model {
             //std::cout << "Material count: " << mat->GetTextureCount(type) << "\n";
 
             //std::cout << mat->GetTextureCount(type) << std::endl;
+            TexIndex = 0;
             if (mat->GetTextureCount(type) == 0) TexIndex = -1;
 
             for (unsigned int i = 0; i < mat->GetTextureCount(type); i++) {
                 //std::cout << "Material #" << i << "\n";
 
                 aiString str;
-                mat->GetTexture(type, 0, &str);
+                mat->GetTexture(type, i, &str);
 
                 std::string fullPath = directory + '/' + str.C_Str();
 
@@ -226,7 +262,7 @@ class Model {
 
                 textureCache[fullPath].first = texture;
 
-                std::cout << "new texture, binded to TexIndex = " << textureCacheOrder.size() << std::endl;
+                std::cout << "new texture, type " << typeName << ", binded to TexIndex = " << textureCacheOrder.size() << std::endl;
                 TexIndex = textureCacheOrder.size();
                 textureCacheOrder.push_back(fullPath);
 
@@ -248,6 +284,7 @@ class Model {
                 stbi_info(Tex.path.c_str(), &Size.x, &Size.y, nullptr); //idc about channel #
                 MaxSize = glm::ivec2(glm::max(MaxSize.x, Size.x), glm::max(MaxSize.y, Size.y));
             }
+            MaxSize /= 2;
 
             std::cout << "MaxSize: " << MaxSize.x << "x" << MaxSize.y << std::endl;
 
@@ -268,12 +305,13 @@ class Model {
                     glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, index, MaxSize.x, MaxSize.y, 1, GL_RGBA, GL_UNSIGNED_BYTE, resizedData);
 
                     //free it now since it exists it needs to be unloaded
+                    stbi_image_free(resizedData);
                     stbi_image_free(data);
                 }
             }
 
             //final stuff
-            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);

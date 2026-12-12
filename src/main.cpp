@@ -49,9 +49,9 @@ inline double random_double(double min, double max) {
 }
 
 double AspectRatio = 16.0/9.0;
-unsigned int WIDTH = 300;
+unsigned int WIDTH = 700;
 unsigned int HEIGHT = float(WIDTH) / AspectRatio;
-float TextureUpscale = 1.5;
+float TextureUpscale = 1.0;
 unsigned int WinWIDTH = WIDTH * TextureUpscale;
 unsigned int WinHEIGHT = HEIGHT * TextureUpscale;
 float FOV = 100.0;
@@ -567,12 +567,12 @@ int main () {
 
     Triangle tempTri;
     
-    tempTri.v0.Position = glm::vec3(1,2.49,-1); tempTri.v1.Position = glm::vec3(-1,2.49,-1); tempTri.v2.Position = glm::vec3(1,2.49,1);
+    tempTri.v0.Position = glm::vec3(10,20,-10); tempTri.v1.Position = glm::vec3(-10,20,-10); tempTri.v2.Position = glm::vec3(10,20,10);
     tempTri.v0.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v1.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v2.Normal = glm::vec3(0.0, -1.0, 0.0);
-    model.objectHandler.addTriangleEmission(tempTri.v0, tempTri.v1, tempTri.v2, glm::vec3(3.0));
-    tempTri.v0.Position = glm::vec3(-1,2.49,-1); tempTri.v1.Position = glm::vec3(1,2.49,1); tempTri.v2.Position = glm::vec3(-1,2.49,1);
+    model.objectHandler.addTriangleEmission(tempTri.v0, tempTri.v1, tempTri.v2, glm::vec3(100.0));
+    tempTri.v0.Position = glm::vec3(-10,20,-10); tempTri.v1.Position = glm::vec3(10,20,10); tempTri.v2.Position = glm::vec3(-10,20,10);
     tempTri.v0.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v1.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v2.Normal = glm::vec3(0.0, -1.0, 0.0);
-    model.objectHandler.addTriangleEmission(tempTri.v0, tempTri.v1, tempTri.v2, glm::vec3(3.0));
+    model.objectHandler.addTriangleEmission(tempTri.v0, tempTri.v1, tempTri.v2, glm::vec3(100.0));
 
     /*tempTri.v0.Position = glm::vec3(2.5,2.5,-2.5); tempTri.v1.Position = glm::vec3(2.5,2.5,2.5); tempTri.v2.Position = glm::vec3(-2.5,2.5,-2.5);
     tempTri.v0.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v1.Normal = glm::vec3(0.0, -1.0, 0.0); tempTri.v2.Normal = glm::vec3(0.0, -1.0, 0.0);

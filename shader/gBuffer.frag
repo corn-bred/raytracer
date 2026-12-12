@@ -4,6 +4,7 @@ in vec3 Normal;
 in vec3 FragPos;
 in vec2 TexCoords;
 in vec2 MotionVectorUV;
+in mat3 TBN;
 
 layout (location = 0) out vec4 gPosition;
 layout (location = 1) out vec3 gNormal;
@@ -16,6 +17,7 @@ layout (location = 7) out vec2 gMotion;
 
 uniform int albedoTextureIdx;
 uniform int roughnessTextureIdx;
+uniform int normalTextureIdx;
 
 uniform vec3 Albedo;
 uniform float Roughness;
@@ -34,7 +36,13 @@ uniform vec2 Resolution;
 void main() {
     gPosition = vec4(FragPos, 1.0);
     
-    gNormal = normalize(Normal);
+    if (normalTextureIdx >= 0) {
+        vec3 localNormal = vec3(textureLod(MeshTextures, vec3 (TexCoords, float(normalTextureIdx)), 0.0).rgb);
+        localNormal = localNormal * 2.0 - 1.0;
+        vec3 worldNormal = normalize(TBN * localNormal);
+        gNormal = worldNormal;
+    } else
+        gNormal = normalize(Normal);
 
     if (albedoTextureIdx >= 0)
         gAlbedo = vec4(textureLod(MeshTextures, vec3(TexCoords, float(albedoTextureIdx)), 0.0).rgb, 1.0);
