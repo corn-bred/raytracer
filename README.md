@@ -13,6 +13,7 @@ For school, but I just took it as an excuse to make an awesome project. Followin
 - UV albedo & roughness textures
 - Smooth shading
 - Spatiotemporal Variance-Guided Filtering (took a billion years)
+- Normal mapping
 
 Pass 1: Creating prior history buffer data
 
@@ -49,10 +50,32 @@ Pathtraced example image:
 
 ![pathtraced](image-3.png)
 
-Specs:
+My specs:
 CPU: AMD Ryzen 5 4500 6-Core Processor
 GPU: NVIDIA GTX 1070
 32 GB RAM
+
+## Next steps
+I'm going to add these following, from highest priority to lowest:
+- Better running quality (eg. ImGui and interchangeable rendering options)
+- GPU timers of each pass
+- Debugging graphs
+- TAA
+- Upscaling
+- Hi-Z occlusion culling
+- PBR
+    - Metallicness
+    - Refactoring of hybrid renderer
+    - AO mapping
+    - Emissive mapping
+- HDRI
+- Sun environment
+- Post-production
+    - Bloom
+    - TAA
+    - Motion blur
+- Volumes
+- God rays
 
 ## How to build
 Requirements: CMake version 4.0 or higher & Ninja
