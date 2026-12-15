@@ -24,6 +24,10 @@
 #include "stb_image_resize2.h"
 #include "texturebuffer.h"
 
+#include "imgui.h"
+#include "backends/imgui_impl_glfw.h"
+#include "backends/imgui_impl_opengl3.h"
+
 using namespace std;
 
 float quadVertices[] = {  
@@ -125,6 +129,8 @@ void processInput(GLFWwindow *window, Camera &camera) { //Spaghetti code GO
 
 float LastX = -1.0, LastY = -1.0;
 
+int MouseLastFrameClicked;
+
 void mouseCallback(GLFWwindow *window, double xpos, double ypos) {
     float xoffset = 0;
     float yoffset = 0;
@@ -135,9 +141,13 @@ void mouseCallback(GLFWwindow *window, double xpos, double ypos) {
     
     LastX = xpos;
     LastY = ypos;
-    
-    CameraMain.mouseprocess(xoffset, yoffset, GL_TRUE);
-    FrameIndex = 0;
+
+    if (MouseLastFrameClicked == GLFW_PRESS) {
+        CameraMain.mouseprocess(xoffset, yoffset, GL_TRUE);
+        FrameIndex = 0;
+    }
+
+    MouseLastFrameClicked = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT);
 }
 
 void scrollCallback(GLFWwindow* window, double xoffset, double yoffset) {
@@ -177,7 +187,7 @@ int main () {
 
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
 
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);  
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);  
     glfwSetCursorPosCallback(window, mouseCallback);
     CameraMain.mouseprocess(0, 0, GL_TRUE);
 
@@ -188,6 +198,14 @@ int main () {
         glfwTerminate();
         return 1;
     }
+
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO(); (void)io;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Optional
+
+    ImGui_ImplGlfw_InitForOpenGL(window, true);
+    ImGui_ImplOpenGL3_Init("#version 430 core");
 
     //  Framebuffer setup
 
@@ -1059,6 +1077,16 @@ int main () {
         BufferQuad.bind();
 
         glDrawArrays(GL_TRIANGLES, 0, 6);
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+
+        ImGui::Begin("Options");
+        
+        ImGui::End();
+
+        ImGui::Render();
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
         glfwSwapBuffers(window);
         
