@@ -55,13 +55,15 @@ inline double random_double(double min, double max) {
 double AspectRatio = 16.0/9.0;
 unsigned int WIDTH = 300;
 unsigned int HEIGHT = float(WIDTH) / AspectRatio;
-float TextureUpscale = 1.5;
+float TextureUpscale = 4.0;
 unsigned int WinWIDTH = WIDTH * TextureUpscale;
 unsigned int WinHEIGHT = HEIGHT * TextureUpscale;
 float FOV = 100.0;
 float DeltaTime, LastFrame;
 unsigned int FPSCounter, ShownFPS;
 int FrameIndex = 0;
+int iterationNum = 0;
+int TempAccType = 0;
 
 enum class Output {
     Raster,
@@ -132,6 +134,13 @@ float LastX = -1.0, LastY = -1.0;
 int MouseLastFrameClicked;
 
 void mouseCallback(GLFWwindow *window, double xpos, double ypos) {
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.WantCaptureMouse) {
+        LastX = xpos;
+        LastY = ypos;
+        return;
+    }
+
     float xoffset = 0;
     float yoffset = 0;
     if (LastX != -1.0 && LastY != -1.0) {
@@ -151,6 +160,8 @@ void mouseCallback(GLFWwindow *window, double xpos, double ypos) {
 }
 
 void scrollCallback(GLFWwindow* window, double xoffset, double yoffset) {
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.WantCaptureMouse) return;
     FOV -= (float)yoffset;
     if (FOV < 1.0f)
         FOV = 1.0f;
@@ -991,6 +1002,8 @@ int main () {
 
         SVGFShader.setInt("Iterations", -1);
 
+        SVGFShader.setInt("TempAccType", TempAccType);
+
         glBindImageTexture(0, IntegratedColour, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32F);
 
         SVGFShader.use((WIDTH + 15) / 16, (HEIGHT + 15) / 16, 1, GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
@@ -1035,7 +1048,6 @@ int main () {
         SVGFShader.setInt("Width", WIDTH);
         SVGFShader.setInt("Height", HEIGHT);
 
-        int iterationNum = 0;
         for (int iteration = 0; iteration < iterationNum; iteration++) {
 
             SVGFShader.setInt("Iterations", iteration);
@@ -1082,7 +1094,18 @@ int main () {
         ImGui::NewFrame();
 
         ImGui::Begin("Options");
-        
+        if (ImGui::CollapsingHeader("Camera Data")) {
+            ImGui::DragFloat3("Position", &CameraMain.position.x, 0.03f, -10.0f, 10.0f);
+            ImGui::DragFloat3("Front", &CameraMain.front.x, 0.03f, -10.0f, 10.0f);
+            ImGui::DragFloat3("Right", &CameraMain.right.x, 0.03f, -10.0f, 10.0f);
+            ImGui::DragFloat3("Up", &CameraMain.up.x, 0.03f, -10.0f, 10.0f);
+        }
+        if (ImGui::CollapsingHeader("SVGF Options")) {
+            ImGui::SliderInt("Iteration Amount", &iterationNum, 0, 5);
+            if (ImGui::Combo("Temporal Accumulation Type", &TempAccType, "Exponential Moving Average\0Progressive\0")) {
+                if (TempAccType == 1) FrameIndex = 1;
+            }
+        }
         ImGui::End();
 
         ImGui::Render();

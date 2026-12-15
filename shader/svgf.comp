@@ -14,6 +14,7 @@ uniform sampler2D AccumulatedSecondMoment;
 uniform sampler2D prevDepth;
 uniform sampler2D prevNormal;
 uniform sampler2D prevIterationVariance;
+uniform int TempAccType;
 
 uniform sampler2D priorColourHistory;
 
@@ -289,7 +290,12 @@ void main() {
         return;
 
     if (Iterations < 0) { // that would be what we call for prior frame history + current frame accumulation. defined previously in the last lines in raytrace.comp and all of moments.comp
-        float alpha = 0.2;
+        float alpha;
+        if (TempAccType == 0) {
+            alpha = 0.2;
+        } else if (TempAccType == 1) {
+            alpha = 1.0 / FrameIndex;
+        }
         vec3 IntegratedColour = alpha * texelFetch(InputColour, PixelCoords, 0).rgb + (1.0 - alpha) * texelFetch(priorColourHistory, PixelCoords, 0).rgb;
         //TapTest(PixelCoords)
         //texelFetch(priorColourHistory, PixelCoords, 0).rgb
