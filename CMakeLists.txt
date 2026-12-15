@@ -9,6 +9,7 @@ add_executable(${PROJECT_NAME}
     src/main.cpp 
     src/glad.c 
     src/shaders.cpp 
+    src/lodepng.cpp
 )
 
 set_target_properties( ${PROJECT_NAME} PROPERTIES 
