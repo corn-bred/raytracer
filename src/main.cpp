@@ -728,12 +728,12 @@ int main () {
         processInput(window, CameraMain);
         FrameIndex++;
 
-        /*if (FrameIndex == 1) {
+        if (FrameIndex == 1) {
             const float black[4] = {0.0f, 0.0f, 0.0f, 1.0f};
             glBindTexture(GL_TEXTURE_2D, RaytraceCurrColour);
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1, 1, GL_RGBA, GL_FLOAT, black);
             glBindTexture(GL_TEXTURE_2D, 0);
-        }*/
+        }
 
         float CurrentFrame = glfwGetTime();
         DeltaTime = CurrentFrame - LastFrame;
@@ -1102,9 +1102,7 @@ int main () {
         }
         if (ImGui::CollapsingHeader("SVGF Options")) {
             ImGui::SliderInt("Iteration Amount", &iterationNum, 0, 5);
-            if (ImGui::Combo("Temporal Accumulation Type", &TempAccType, "Exponential Moving Average\0Progressive\0")) {
-                if (TempAccType == 1) FrameIndex = 1;
-            }
+            if (ImGui::Combo("Temporal Accumulation Type", &TempAccType, "Exponential Moving Average\0Progressive\0")) FrameIndex = 0;
         }
         ImGui::End();
 
