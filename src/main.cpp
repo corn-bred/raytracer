@@ -28,6 +28,8 @@
 #include "backends/imgui_impl_glfw.h"
 #include "backends/imgui_impl_opengl3.h"
 
+#include "lodepng/lodepng.h"
+
 using namespace std;
 
 float quadVertices[] = {  
