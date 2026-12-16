@@ -1106,6 +1106,27 @@ int main () {
             ImGui::SliderInt("Iteration Amount", &iterationNum, 0, 5);
             if (ImGui::Combo("Temporal Accumulation Type", &TempAccType, "Exponential Moving Average\0Progressive\0")) FrameIndex = 0;
         }
+        if (ImGui::Button("Render frame as PNG")) {
+            glBindTexture(GL_TEXTURE_2D, InputAtrous);
+
+            GLfloat *pixels = new GLfloat[WIDTH * HEIGHT * 4];
+            glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_FLOAT, pixels);
+
+            vector<unsigned char> ImageData;
+            ImageData.resize(WIDTH * HEIGHT * 4); 
+
+            for (int i = 0; i < ((WIDTH * HEIGHT * 4) - 1); i += 4) {    
+                ImageData[i + 0] = pixels[i + 0] * 255;
+                ImageData[i + 1] = pixels[i + 1] * 255;
+                ImageData[i + 2] = pixels[i + 2] * 255;
+                ImageData[i + 3] = pixels[i + 3] * 255;      
+            }
+            unsigned error = lodepng::encode("output.png", ImageData, WIDTH, HEIGHT);
+
+            if (error) {
+                cout << "Error in encoding: " << error << ", " << lodepng_error_text(error);
+            }
+        }
         ImGui::End();
 
         ImGui::Render();
