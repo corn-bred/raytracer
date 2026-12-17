@@ -30,6 +30,8 @@
 
 #include "lodepng/lodepng.h"
 
+#include <filesystem>
+
 using namespace std;
 
 float quadVertices[] = {  
@@ -1123,7 +1125,18 @@ int main () {
                     ImageData[(x + ((HEIGHT - 1) - y) * WIDTH) * 4 + 3] = clamp(int(round(pixels[(x + y * WIDTH) * 4 + 3] * 255.0)), 0, 255);
                 }
             }
-            unsigned error = lodepng::encode("output.png", ImageData, WIDTH, HEIGHT);
+            stringstream FileName;
+            {
+                int index = 1;
+                do {
+                    FileName.clear();
+                    FileName << "screenshots/image-" << index << ".png";
+                    filesystem::path p{FileName.str()};
+                    if (!filesystem::exists(p)) break;
+                    index++;
+                } while (index < 10000);
+            }
+            unsigned error = lodepng::encode(FileName.str(), ImageData, WIDTH, HEIGHT);
 
             if (error) {
                 cout << "Error in encoding: " << error << ", " << lodepng_error_text(error);
