@@ -1115,11 +1115,13 @@ int main () {
             vector<unsigned char> ImageData;
             ImageData.resize(WIDTH * HEIGHT * 4); 
 
-            for (int i = 0; i < ((WIDTH * HEIGHT * 4) - 1); i += 4) {    
-                ImageData[i + 0] = pixels[i + 0] * 255;
-                ImageData[i + 1] = pixels[i + 1] * 255;
-                ImageData[i + 2] = pixels[i + 2] * 255;
-                ImageData[i + 3] = pixels[i + 3] * 255;      
+            for (int x = 0; x < WIDTH; x++) {
+                for (int y = 0; y < HEIGHT; y++) {
+                    ImageData[(x + ((HEIGHT - 1) - y) * WIDTH) * 4 + 0] = clamp(int(round(pixels[(x + y * WIDTH) * 4 + 0] * 255.0)), 0, 255);
+                    ImageData[(x + ((HEIGHT - 1) - y) * WIDTH) * 4 + 1] = clamp(int(round(pixels[(x + y * WIDTH) * 4 + 1] * 255.0)), 0, 255);
+                    ImageData[(x + ((HEIGHT - 1) - y) * WIDTH) * 4 + 2] = clamp(int(round(pixels[(x + y * WIDTH) * 4 + 2] * 255.0)), 0, 255);
+                    ImageData[(x + ((HEIGHT - 1) - y) * WIDTH) * 4 + 3] = clamp(int(round(pixels[(x + y * WIDTH) * 4 + 3] * 255.0)), 0, 255);
+                }
             }
             unsigned error = lodepng::encode("output.png", ImageData, WIDTH, HEIGHT);
 
