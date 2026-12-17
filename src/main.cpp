@@ -1129,6 +1129,7 @@ int main () {
             {
                 int index = 1;
                 do {
+                    FileName.str("");
                     FileName.clear();
                     FileName << "screenshots/image-" << index << ".png";
                     filesystem::path p{FileName.str()};
@@ -1139,7 +1140,7 @@ int main () {
             unsigned error = lodepng::encode(FileName.str(), ImageData, WIDTH, HEIGHT);
 
             if (error) {
-                cout << "Error in encoding: " << error << ", " << lodepng_error_text(error);
+                cout << "Error in file " << FileName.str() << " encoding: " << error << ", " << lodepng_error_text(error) << endl;
             }
         }
         ImGui::End();
