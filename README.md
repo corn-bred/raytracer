@@ -58,7 +58,7 @@ GPU: NVIDIA GTX 1070
 ## Next steps
 I'm going to add these following, from highest priority to lowest:
 - DONE: Better running quality (eg. ImGui and interchangeable rendering options)
-- GPU timers of each pass
+- DONE: GPU timers of each pass
 - Debugging graphs
 - TAA
 - Upscaling
