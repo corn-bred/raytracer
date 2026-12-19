@@ -60,7 +60,7 @@ I'm going to add these following, from highest priority to lowest:
 - DONE: Better running quality (eg. ImGui and interchangeable rendering options)
 - DONE: GPU timers of each pass
 - Debugging graphs
-- TAA
+- DONE: TAA
 - Upscaling
 - Hi-Z occlusion culling
 - PBR
