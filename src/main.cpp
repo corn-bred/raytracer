@@ -69,6 +69,14 @@ int FrameIndex = 0;
 int iterationNum = 0;
 int TempAccType = 0;
 
+float startGBuffer, endGBuffer, deltaGBuffer;
+
+float startRaster, endRaster, deltaRaster;
+
+float startRaytrace, endRaytrace, deltaRaytrace;
+
+float startDenoise, endDenoise, deltaDenoise;
+
 enum class Output {
     Raster,
     Raytrace,
@@ -805,6 +813,8 @@ int main () {
 
         //Pass 1
 
+        startGBuffer = glfwGetTime();
+
         glBindFramebuffer(GL_FRAMEBUFFER, gBufferFBO);
         glClearColor(0.0, 0.0, 0.0, 1.0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -825,12 +835,16 @@ int main () {
         
         gBufferHandler.draw();
 
+        endGBuffer = glfwGetTime();
+
         glDisable(GL_DEPTH_TEST);
 
         prevView = view;
         prevProjection = projection;
 
         //Pass 2
+
+        startRaster = glfwGetTime();
 
         glBindFramebuffer(GL_FRAMEBUFFER, RasterFBO);
         glClearColor(0.0, 0.0, 0.0, 1.0);
@@ -874,7 +888,11 @@ int main () {
         BufferQuad.bind();
         glDrawArrays(GL_TRIANGLES, 0, 6);
 
+        endRaster = glfwGetTime();
+
         //Pass 3
+
+        startRaytrace = glfwGetTime();
 
         RaytraceShader.bind();
 
@@ -920,6 +938,8 @@ int main () {
 
         RaytraceShader.use((WIDTH + 15) / 16, (HEIGHT + 15) / 16, 1, GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
 
+        endRaytrace = glfwGetTime();
+
         //Pass 4
 
         glBindFramebuffer(GL_FRAMEBUFFER, AccumFBO);
@@ -960,6 +980,8 @@ int main () {
         //Pass 5
 
         //Prepass (Pass < 0)
+
+        startDenoise = glfwGetTime();
 
         SVGFShader.bind();
 
@@ -1076,6 +1098,8 @@ int main () {
             OutputVariance = (OutputVariance == VarianceA)? VarianceB : VarianceA;
         }
 
+        endDenoise = glfwGetTime();
+
         //Final pass
 
         glViewport(0, 0, WinWIDTH, WinHEIGHT);
@@ -1098,6 +1122,40 @@ int main () {
         ImGui::NewFrame();
 
         ImGui::Begin("Options");
+
+        if (ImGui::CollapsingHeader("GPU timing info")) {
+
+            ImGui::Text("Times (in ms)");
+
+            deltaGBuffer = endGBuffer - startGBuffer;
+            deltaRaster = endRaster - startRaster;
+            deltaRaytrace = endRaytrace - startRaytrace;
+            deltaDenoise = endDenoise - startDenoise;
+            {
+                stringstream text;
+                text << "G buffer" << ": " << deltaGBuffer * 1000.0;
+                ImGui::Text(text.str().c_str());
+
+                text.str("");
+                text.clear();
+
+                text << "Rasterizer" << ": " << deltaRaster * 1000.0;
+                ImGui::Text(text.str().c_str());
+
+                text.str("");
+                text.clear();
+
+                text << "Raytracer" << ": " << deltaRaytrace * 1000.0;
+                ImGui::Text(text.str().c_str());
+
+                text.str("");
+                text.clear();
+
+                text << "Denoiser" << ": " << deltaDenoise * 1000.0;
+                ImGui::Text(text.str().c_str());
+            }
+        }
+
         if (ImGui::CollapsingHeader("Camera Data")) {
             ImGui::DragFloat3("Position", &CameraMain.position.x, 0.03f, -10.0f, 10.0f);
             ImGui::DragFloat3("Front", &CameraMain.front.x, 0.03f, -10.0f, 10.0f);
