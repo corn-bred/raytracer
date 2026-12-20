@@ -57,9 +57,9 @@ inline float random_float(double min, double max) {
 }
 
 double AspectRatio = 16.0/9.0;
-unsigned int WIDTH = 1200;
+unsigned int WIDTH = 600;
 unsigned int HEIGHT = float(WIDTH) / AspectRatio;
-float TextureUpscale = 1.0;
+float TextureUpscale = 2.0;
 unsigned int WinWIDTH = WIDTH * TextureUpscale;
 unsigned int WinHEIGHT = HEIGHT * TextureUpscale;
 float FOV = 100.0;
@@ -68,7 +68,7 @@ unsigned int FPSCounter, ShownFPS;
 int FrameIndex = 0;
 int iterationNum = 0;
 int TempAccType = 0;
-float ShiftSize = 0.5;
+float ShiftSize = 1.0;
 
 float startGBuffer, endGBuffer, deltaGBuffer;
 
@@ -784,8 +784,8 @@ int main () {
         glm::mat4 projection = glm::mat4(1.0f);
         projection = glm::perspective((float)glm::radians(FOV), (float)AspectRatio, 0.1f, 100.0f);
         // TAA by shifting projection matrix by subpixel globally
-        projection[2][0] += random_float(-1.0, 1.0) * ShiftSize / 100.0f;
-        projection[2][1] += random_float(-1.0, 1.0) * ShiftSize / 100.0f;
+        projection[2][0] += random_float(-1.0, 1.0) * ShiftSize / WIDTH;
+        projection[2][1] += random_float(-1.0, 1.0) * ShiftSize / HEIGHT;
 
         CameraMain.updateCamera();
         
@@ -1169,7 +1169,7 @@ int main () {
         if (ImGui::CollapsingHeader("SVGF Options")) {
             ImGui::SliderInt("Iteration Amount", &iterationNum, 0, 5);
             if (ImGui::Combo("Temporal Accumulation Type", &TempAccType, "Exponential Moving Average\0Progressive\0")) FrameIndex = 0;
-            ImGui::DragFloat("Shift size", &ShiftSize, 0.001f);
+            if (ImGui::DragFloat("Shift size", &ShiftSize, 0.001f)) FrameIndex = 0;
         }
         if (ImGui::Button("Render frame as PNG")) {
             glBindTexture(GL_TEXTURE_2D, InputAtrous);
