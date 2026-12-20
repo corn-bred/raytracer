@@ -61,6 +61,7 @@ I'm going to add these following, from highest priority to lowest:
 - DONE: GPU timers of each pass
 - Debugging graphs
 - DONE: TAA
+- Rebuilding of hybrid renderer
 - Upscaling
 - Hi-Z occlusion culling
 - PBR
@@ -85,3 +86,8 @@ This will build and create an executable in `bin`.
 Run `.\bin\Raytracing.exe` in the origin folder (`raytracer\`)
 ### Statically-linked build command:
 Add `--static` as a flag for `buildexe.bat`, so `.\buildexe.bat --static`
+
+## Sources
+- "Ray Tracing in One Weekend" (Shirley et al.)
+- "A Hybrid GPU Rasterized and Ray Traced Rendering Pipeline for Real Time Rendering of Per Pixel Effects" (Sabino et al.)
+- "Spatiotemporal Variance-Guided Filtering: Real-Time Reconstruction for Path-Traced Global Illumination" (Schied et al.)
