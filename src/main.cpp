@@ -68,7 +68,7 @@ unsigned int FPSCounter, ShownFPS;
 int FrameIndex = 0;
 int iterationNum = 0;
 int TempAccType = 0;
-float ShiftSize = 1.0;
+float ShiftSize = 0.5;
 
 float startGBuffer, endGBuffer, deltaGBuffer;
 
