@@ -57,9 +57,9 @@ inline float random_float(double min, double max) {
 }
 
 double AspectRatio = 16.0/9.0;
-unsigned int WIDTH = 600;
+unsigned int WIDTH = 1200;
 unsigned int HEIGHT = float(WIDTH) / AspectRatio;
-float TextureUpscale = 2.0;
+float TextureUpscale = 1.0;
 unsigned int WinWIDTH = WIDTH * TextureUpscale;
 unsigned int WinHEIGHT = HEIGHT * TextureUpscale;
 float FOV = 100.0;

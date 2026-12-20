@@ -44,7 +44,7 @@ Triangles in scene: 67919
 
 Another example image:
  
-![example image](image-1.png)
+![example image](image-4.png)
 
 Pathtraced example image:
 
