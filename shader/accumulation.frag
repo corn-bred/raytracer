@@ -37,13 +37,13 @@ void main () {
             Result = RaytraceData;
             break;
         case OUTPUT_COMBINED:
-            Result = RasterData + RaytraceData;
+            Result = RasterData * RaytraceData;
             break;
         case OUTPUT_COMPARISON:
             if (TexCoords.x < 0.3) {
                 Result = RasterData;
             } else if (TexCoords.x < 0.7) {
-                Result = RaytraceData + RasterData; 
+                Result = RaytraceData * RasterData; 
             } else {
                 Result = RaytraceData;
             }
