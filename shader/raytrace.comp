@@ -13,6 +13,8 @@ uniform sampler2D TextureAccumulation;
 uniform int FrameIndex;
 uniform vec3 CameraPos;
 
+uniform sampler2DArray MeshTextures;
+
 uniform sampler2D gPosition;
 uniform sampler2D gNormal;
 uniform sampler2D gAlbedo;
@@ -429,7 +431,7 @@ vec3 rayColour(int maxDepth) {
         if (Refracted == vec3(0.0) || reflectance(CosTheta, ri) > rand(seed + 3.92)) {
             if (rand(seed + 10.325) < Roughness) {
                 r.Direction = randOnHemisphere(seed + 6.35, WorldNormal);
-                throughput *= Albedo;
+                //throughput *= Albedo;
             } else {
                 vec3 H = sampleGGX(seed + 6.35, WorldNormal, Roughness);
                 r.Direction = reflect(Incident, H);
@@ -443,7 +445,7 @@ vec3 rayColour(int maxDepth) {
 
         if (rand(seed + 10.325) < Roughness) {
             r.Direction = randOnHemisphere(seed + 6.35, WorldNormal);
-            throughput *= Albedo;
+            //throughput *= Albedo;
         } else {
             vec3 H = sampleGGX(seed + 6.35, WorldNormal, Roughness);
             r.Direction = reflect(Incident, H);
@@ -477,6 +479,12 @@ vec3 rayColour(int maxDepth) {
                 throughput *= AngFalloff * rec.Albedo;
             }
 
+            vec2 tcoordsv0 = rec.triangle.v0.TexCoords;
+            vec2 tcoordsv1 = rec.triangle.v1.TexCoords;
+            vec2 tcoordsv2 = rec.triangle.v2.TexCoords;
+
+            vec2 tcoords = (1.0 - rec.barycentric.x - rec.barycentric.y) * tcoordsv0 + rec.barycentric.x * tcoordsv1 + rec.barycentric.y * tcoordsv2;
+
             //Direction calculation
 
             if (rec.isDielectric) { //for glass
@@ -488,7 +496,12 @@ vec3 rayColour(int maxDepth) {
                 if (Refracted == vec3(0.0) || reflectance(CosTheta, ri) > rand(seed + 3.92)) {
                     if (rand(seed + 10.325) < rec.Roughness) {
                         NextRayDir = randOnHemisphere(seed + 6.35, rec.Normal);
-                        throughput *= rec.Albedo;
+                        if (rec.albedoTextureIdx > 0) {
+                            vec4 texColor = textureLod(MeshTextures, vec3(tcoords, float(rec.albedoTextureIdx)), 0.0);
+                            throughput *= texColor.rgb;
+                        } else {
+                            throughput *= rec.Albedo;
+                        }
                     } else {
                         vec3 H = sampleGGX(seed + 6.35, rec.Normal, rec.Roughness);
                         NextRayDir = reflect(Incident, H);
@@ -504,7 +517,12 @@ vec3 rayColour(int maxDepth) {
 
                 if (rand(seed + 10.325) < rec.Roughness) {
                     NextRayDir = randOnHemisphere(seed + 6.35, rec.Normal);
-                    throughput *= rec.Albedo;
+                    if (rec.albedoTextureIdx > 0) {
+                        vec4 texColor = textureLod(MeshTextures, vec3(tcoords, float(rec.albedoTextureIdx)), 0.0);
+                        throughput *= texColor.rgb;
+                    } else {
+                        throughput *= rec.Albedo;
+                    }
                 } else {
                     vec3 H = sampleGGX(seed + 6.35, rec.Normal, rec.Roughness);
                     NextRayDir = reflect(Incident, H);

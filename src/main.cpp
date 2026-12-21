@@ -938,6 +938,10 @@ int main () {
         glBindTexture(GL_TEXTURE_2D, gIsEmissor);
         RaytraceShader.setInt("gIsEmissor", 6);
 
+        RaytraceShader.setInt("MeshTextures", 1);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, model.GetTextureArrayID());
+
         //cout << "(" << CameraMain.position.x << ", " << CameraMain.position.y << ", " << CameraMain.position.z << ")\n";
 
         RaytraceShader.use((WIDTH + 15) / 16, (HEIGHT + 15) / 16, 1, GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
