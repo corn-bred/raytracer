@@ -61,7 +61,7 @@ I'm going to add these following, from highest priority to lowest:
 - DONE: GPU timers of each pass
 - Debugging graphs
 - DONE: TAA
-- Rebuilding of hybrid renderer
+- TODO: Shadow mapping on rasterizer
 - Upscaling
 - Hi-Z occlusion culling
 - PBR
