@@ -61,6 +61,10 @@ unsigned int WIDTH = 300;
 unsigned int HEIGHT = float(WIDTH) / AspectRatio;
 unsigned int WinWIDTH = 1200;
 unsigned int WinHEIGHT = float(WinWIDTH) / AspectRatio;
+float zNear = 0.1f, zFar = 100.0f;
+//Shadows
+const unsigned int ShadowWIDTH = 1024, ShadowHEIGHT = 1024;
+
 float FOV = 100.0;
 float DeltaTime, LastFrame;
 unsigned int FPSCounter, ShownFPS;
@@ -435,6 +439,35 @@ int main () {
     Shader RasterShader("shader/raster.vert", "shader/raster.frag");
     RasterLightArray RasterLightHandler(RasterShader, "pointLights");
 
+    // PASS 2.5: SHADOWS
+
+    //Depth FBO creation
+    GLuint DepthMapFBO;
+    glGenFramebuffers(1, &DepthMapFBO);
+
+    //Uses cubemap for point shadow tracing
+    GLuint DepthCubemap;
+    glGenTextures(1, &DepthCubemap);
+
+    glBindTexture(GL_TEXTURE_CUBE_MAP, DepthCubemap);
+    for (int i = 0; i < 6; i++) { //Initializes each face
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_DEPTH_COMPONENT, ShadowWIDTH, ShadowHEIGHT, 0, GL_DEPTH_COMPONENT, GL_FLOAT, NULL);
+    }
+    //Sets parameters
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+    
+    //Attach as depth
+    glBindFramebuffer(GL_FRAMEBUFFER, DepthMapFBO);
+    glFramebufferTexture(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, DepthCubemap, 0);
+    //Telling it not to render colour
+    glDrawBuffer(GL_NONE);
+    glReadBuffer(GL_NONE);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
     // PASS 3: RAYTRACING & INDIRECT LIGHT
 
     GLuint RaytraceCurrColour;
@@ -781,7 +814,7 @@ int main () {
         //cout << "Delta: " << DeltaTime * 1000 << " ms" << endl;
 
         glm::mat4 projection = glm::mat4(1.0f);
-        projection = glm::perspective((float)glm::radians(FOV), (float)AspectRatio, 0.1f, 100.0f);
+        projection = glm::perspective((float)glm::radians(FOV), (float)AspectRatio, zNear, zFar);
         // TAA by shifting projection matrix by subpixel globally
         projection[2][0] += random_float(-1.0, 1.0) * ShiftSize / WIDTH;
         projection[2][1] += random_float(-1.0, 1.0) * ShiftSize / HEIGHT;
@@ -885,13 +918,27 @@ int main () {
 
         RasterShader.setVec3("viewPos", CameraMain.position);
 
-        RasterLightHandler.addLightPoint(0, glm::vec3(0.0f, 2.49, 0.0f), glm::vec3(3.0), 1.0f, 0.09f, 0.032f);
+        glm::vec3 LightPosTmp = glm::vec3(0.0f, 2.49, 0.0f);// REMOVE AFTER SHADOW IMPLEMENTED because this is hardcoding
+
+        RasterLightHandler.addLightPoint(0, LightPosTmp, glm::vec3(3.0), 1.0f, 0.09f, 0.032f);
         //RasterLightHandler.addLightSpotlight(1, CameraMain.position, CameraMain.front, glm::vec3(1.0), 1.0, 1.10, 1.0f, 0.09f, 0.032f);
 
         BufferQuad.bind();
         glDrawArrays(GL_TRIANGLES, 0, 6);
 
         endRaster = glfwGetTime();
+
+        //Pass 2.5
+
+        //Creation of cubemap matrices
+        glm::mat4 ShadowProjection = glm::perspective(glm::radians(90.0f), float(AspectRatio), zNear, zFar);
+        std::vector<glm::mat4> ShadowTransforms;
+        ShadowTransforms.push_back(ShadowProjection * glm::lookAt(LightPosTmp, LightPosTmp + glm::vec3(1.0, 0.0, 0.0), glm::vec3(0.0, -1.0, 0.0)));
+        ShadowTransforms.push_back(ShadowProjection * glm::lookAt(LightPosTmp, LightPosTmp + glm::vec3(-1.0, 0.0, 0.0), glm::vec3(0.0, -1.0, 0.0)));
+        ShadowTransforms.push_back(ShadowProjection * glm::lookAt(LightPosTmp, LightPosTmp + glm::vec3(0.0, 1.0, 0.0), glm::vec3(0.0, 0.0, 1.0)));
+        ShadowTransforms.push_back(ShadowProjection * glm::lookAt(LightPosTmp, LightPosTmp + glm::vec3(0.0, -1.0, 0.0), glm::vec3(0.0, 0.0, -1.0)));
+        ShadowTransforms.push_back(ShadowProjection * glm::lookAt(LightPosTmp, LightPosTmp + glm::vec3(0.0, 0.0, 1.0), glm::vec3(0.0, -1.0, 0.0)));
+        ShadowTransforms.push_back(ShadowProjection * glm::lookAt(LightPosTmp, LightPosTmp + glm::vec3(0.0, 0.0, -1.0), glm::vec3(0.0, -1.0, 0.0)));
 
         //Pass 3
 
