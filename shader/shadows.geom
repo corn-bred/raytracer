@@ -1,14 +1,21 @@
 #version 430 core
 
-layout (points) in;
-layout (line_strip, max_vertices = 2) out;
+layout (triangles) in;
+layout (trangle_strip, max_vertices = 18) out;
+
+uniform mat4 ShadowMatrices[6];
+
+out vec4 FragPos;
 
 void main () {
-    gl_Position = gl_in[0].gl_Position + vec4(-0.1, 0.0, 0.0, 0.0);
-    EmitVertex();
-
-    gl_Position = gl_in[0].gl_Position + vec4(0.1, 0.0, 0.0, 0.0);
-    EmitVertex();
+    for (int face = 0; face < 6; face++) {
+        gl_Layer = face;
+        for (int i = 0; i < 3; i++) {
+            FragPos = gl_in[i].gl_Position;
+            gl_Position = ShadowMatrices[face] * FragPos;
+            EmitVertex();
+        }
+    }
 
     EndPrimitive();
 }
