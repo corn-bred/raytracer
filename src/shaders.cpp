@@ -1,35 +1,56 @@
 #include "shaders.h"
 
-Shader::Shader(const char* vertexFilePath, const char* fragmentFilePath) {
-    std::string vertexCode, fragmentCode;
-    std::ifstream vertFile, fragFile;
+Shader::Shader(const char* vertexFilePath, const char* fragmentFilePath, const char* geometryFilePath = nullptr) {
+    bool usingGeom = geometryFilePath == nullptr;
+    std::string vertexCode, fragmentCode, geometryCode;
+    std::ifstream vertFile, fragFile, geomFile;
 
     vertFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
     fragFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-    std::cout << "trying to open: \"" << vertexFilePath << "\" & \"" << fragmentFilePath << "\"\n";
+    if (usingGeom)
+        geomFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
+
+    if (usingGeom)
+        std::cout << "trying to open: \"" << vertexFilePath << "\", \"" << fragmentFilePath << "\", & \"" << geometryFilePath << "\"\n";
+    else
+        std::cout << "trying to open: \"" << vertexFilePath << "\"& \"" << fragmentFilePath << "\"\n";
+
     try {
         vertFile.open(vertexFilePath);
         fragFile.open(fragmentFilePath);
+        if (usingGeom)
+            geomFile.open(geometryFilePath);
 
-        std::stringstream ssVertex, ssFragment;
+        std::stringstream ssVertex, ssFragment, ssGeometry;
 
         ssVertex << vertFile.rdbuf();
         ssFragment << fragFile.rdbuf();
+        if (usingGeom)
+            ssGeometry << geomFile.rdbuf();
 
         vertFile.close();
         fragFile.close();
+        if (usingGeom)
+            geomFile.close();
 
         vertexCode = ssVertex.str();
         fragmentCode = ssFragment.str();
+        if (usingGeom)
+            geometryCode = ssGeometry.str();
+
     }
+
     catch(std::ifstream::failure e) {
         std::cout << "ERROR::SHADER::FILE_UNSUCCESSFULLY_READ\n";
     }
 
     const char *vShaderCode = vertexCode.c_str();
     const char *fShaderCode = fragmentCode.c_str();
+    const char *gShaderCode; 
+    if (usingGeom)
+        gShaderCode = geometryCode.c_str();
 
-    GLuint vertex, fragment;
+    GLuint vertex, fragment, geometry;
     int success;
     char infolog[512];
 
@@ -52,10 +73,23 @@ Shader::Shader(const char* vertexFilePath, const char* fragmentFilePath) {
         glGetShaderInfoLog(fragment, 512, NULL, infolog);
         std::cout << "On file \"" << fragmentFilePath << "\": \nERROR::SHADER::FRAGMENT::COMPILATION_FAILED\nFragment code: \n" << fShaderCode << '\n' << infolog << std::endl;
     }
+    if (usingGeom) {
+        geometry = glCreateShader(GL_GEOMETRY_SHADER);
+        glShaderSource(geometry, 1, &gShaderCode, NULL);
+        glCompileShader(geometry);
+        glGetShaderiv(geometry, GL_COMPILE_STATUS, &success);
+
+        if (!success) {
+            glGetShaderInfoLog(vertex, 512, NULL, infolog);
+            std::cout << "On file \"" << geometryFilePath << "\": \nERROR::SHADER::GEOMETRY::COMPILATION_FAILED\nVertex code: \n" << gShaderCode << '\n' << infolog << std::endl;
+        }
+    }
 
     ID = glCreateProgram();
     glAttachShader(ID, vertex);
     glAttachShader(ID, fragment);
+    if (usingGeom)
+        glAttachShader(ID, geometry);
     glLinkProgram(ID);
 
     glGetProgramiv(ID, GL_LINK_STATUS, &success);
@@ -66,6 +100,9 @@ Shader::Shader(const char* vertexFilePath, const char* fragmentFilePath) {
 
     glDeleteShader(vertex);
     glDeleteShader(fragment);
+    if (usingGeom)
+        glDeleteShader(geometry);
+    
 }
 
 void Shader::use() {

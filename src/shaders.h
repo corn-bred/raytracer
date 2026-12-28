@@ -15,7 +15,7 @@ class Shader {
     public:
     GLuint ID;
     
-    Shader(const char* vertexFilePath, const char* fragmentFilePath);
+    Shader(const char* vertexFilePath, const char* fragmentFilePath, const char* geometryFilePath);
 
     void use();
 
