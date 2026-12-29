@@ -91,7 +91,7 @@ class Model {
         }  
 
         void processMesh(aiMesh *mesh, const aiScene *scene) {
-            float Scale = 0.01f;
+            float Scale = 0.7f;
 
             //// process material
 
