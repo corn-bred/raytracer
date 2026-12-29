@@ -1,7 +1,7 @@
 #include "shaders.h"
 
-Shader::Shader(const char* vertexFilePath, const char* fragmentFilePath, const char* geometryFilePath = nullptr) {
-    bool usingGeom = geometryFilePath == nullptr;
+Shader::Shader(const char* vertexFilePath, const char* fragmentFilePath, const char* geometryFilePath) {
+    bool usingGeom = geometryFilePath != NULL;
     std::string vertexCode, fragmentCode, geometryCode;
     std::ifstream vertFile, fragFile, geomFile;
 

@@ -468,6 +468,10 @@ int main () {
     glReadBuffer(GL_NONE);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
+    Shader ShadowGenShader("shader/shadows.vert", "shader/shadows.frag", "shader/shadows.geom");
+
+    Shader ShadowRendererShader("shader/shadowsrender.vert", "shader/shadowsrender.frag");
+
     // PASS 3: RAYTRACING & INDIRECT LIGHT
 
     GLuint RaytraceCurrColour;
@@ -939,6 +943,25 @@ int main () {
         ShadowTransforms.push_back(ShadowProjection * glm::lookAt(LightPosTmp, LightPosTmp + glm::vec3(0.0, -1.0, 0.0), glm::vec3(0.0, 0.0, -1.0)));
         ShadowTransforms.push_back(ShadowProjection * glm::lookAt(LightPosTmp, LightPosTmp + glm::vec3(0.0, 0.0, 1.0), glm::vec3(0.0, -1.0, 0.0)));
         ShadowTransforms.push_back(ShadowProjection * glm::lookAt(LightPosTmp, LightPosTmp + glm::vec3(0.0, 0.0, -1.0), glm::vec3(0.0, -1.0, 0.0)));
+        
+        glViewport(0, 0, ShadowWIDTH, ShadowHEIGHT);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, DepthMapFBO);
+
+        ShadowGenShader.use();
+        
+        glClear(GL_DEPTH_BUFFER_BIT);
+
+        for (int i = 0; i < 6; i++) {
+            ShadowGenShader.setMat4("ShadowMatrices[" + std::to_string(i) + "]", ShadowTransforms[i]);
+        }
+        ShadowGenShader.setFloat("FarPlane", zFar);
+        ShadowGenShader.setVec3("LightPosTmp", LightPosTmp);
+
+        BufferQuad.bind();
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        glViewport(0, 0, WIDTH, HEIGHT);
 
         //Pass 3
 

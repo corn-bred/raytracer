@@ -1,4 +1,4 @@
-#version core 430
+#version 430 core
 
 in vec2 TexCoords;
 
@@ -15,7 +15,7 @@ uniform vec3 viewPos;
 uniform float FarPlane;
 
 float ShadowCalculation(vec3 fragPos) {
-    float ClosestDepth = texture(DepthMap, FragToLight).r;
+    float ClosestDepth = texture(DepthMap, fragPos - lightPos).r;
     ClosestDepth *= FarPlane; //return to world space depth
 
     float CurrentDepth = distance(fragPos, lightPos);
@@ -29,6 +29,6 @@ float ShadowCalculation(vec3 fragPos) {
 void main () {
     vec3 FragPos = texture(gPosition, TexCoords).xyz;
 
-    vec3 Lighting = ShadowCalculation(FragPos);
-    FragColour = Lighting;
+    vec3 Lighting = vec3(ShadowCalculation(FragPos));
+    FragColor = vec4(Lighting, 1.0);
 }
