@@ -284,7 +284,7 @@ class Model {
                 stbi_info(Tex.path.c_str(), &Size.x, &Size.y, nullptr); //idc about channel #
                 MaxSize = glm::ivec2(glm::max(MaxSize.x, Size.x), glm::max(MaxSize.y, Size.y));
             }
-            MaxSize /= 2;
+            //MaxSize /= 2;
 
             std::cout << "MaxSize: " << MaxSize.x << "x" << MaxSize.y << std::endl;
 
@@ -298,6 +298,7 @@ class Model {
                 std::cout << "Texture #" << index << ": " << key << std::endl;
 
                 glm::ivec2 size;
+                stbi_set_flip_vertically_on_load(false);
                 unsigned char *data = stbi_load(Tex.path.c_str(), &size.x, &size.y, nullptr, 4); //req_comp is requested components (components = colour components = channels)
                 unsigned char *resizedData = stbir_resize_uint8_linear(data, size.x, size.y, 0, nullptr, MaxSize.x, MaxSize.y, 0, STBIR_RGBA);
 
