@@ -437,6 +437,7 @@ int main () {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
     Shader RasterShader("shader/raster.vert", "shader/raster.frag");
+
     RasterLightArray RasterLightHandler(RasterShader, "pointLights");
 
     // PASS 2.5: SHADOWS
@@ -958,8 +959,9 @@ int main () {
         ShadowGenShader.setFloat("FarPlane", zFar);
         ShadowGenShader.setVec3("LightPosTmp", LightPosTmp);
 
-        BufferQuad.bind();
-        glDrawArrays(GL_TRIANGLES, 0, 6);
+        gBufferHandler.fetchVBO()->bind();
+
+        glDrawArrays(GL_TRIANGLES, 0, gBufferHandler.fetchVBO()->size / sizeof(VertexData));
 
         glViewport(0, 0, WIDTH, HEIGHT);
 

@@ -208,6 +208,10 @@ class GBufferManager {
         _Data->bind();
     }
 
+    VertexBuffer *fetchVBO() {
+        return _Data;
+    }
+
     void draw() {
         _Data->bind();
 
