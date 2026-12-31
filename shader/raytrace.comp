@@ -27,7 +27,7 @@ const float infinity = 1.0 / 0.0;
 const float pi = 3.1415926535897932385;
 const float tau = 6.2831853071795864769;
 
-ivec2 PixelCoords = ivec2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y);
+ivec2 PixelCoords;
 
 float degreesToRadians(float degrees) {
     return degrees * pi / 180.0;
@@ -408,7 +408,6 @@ vec3 rayColour(int maxDepth) {
     if (isEmissor) return Albedo;
 
     vec3 Incident = normalize(WorldPos - CameraPos);
-    return abs(WorldNormal);
     if (length(WorldNormal) <= 0.001) {
         vec3 unitDir = normalize(Incident);
         float a = 0.5 * (unitDir.y + 1.0);
@@ -416,7 +415,6 @@ vec3 rayColour(int maxDepth) {
         vec3 sky = vec3(0.0);
         
         colour *= sky;
-        return colour;
     }
 
     Ray r;
@@ -553,6 +551,10 @@ vec3 rayColour(int maxDepth) {
 
 
 void main () {
+    PixelCoords = ivec2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y);
+
+    if (PixelCoords.x < 0 || PixelCoords.x >= Width || PixelCoords.y < 0 || PixelCoords.y >= Height) return;
+
     vec3 PreviousSample = imageLoad(ImageOut, PixelCoords).rgb;
 
     vec3 PixelColour = vec3(0.0);
@@ -564,8 +566,6 @@ void main () {
     vec3 NewSample = PixelColour;
 
     float alpha = 0.2;
-
-    vec3 AccumulatedColour = alpha * NewSample + (1.0 - alpha) * PreviousSample;
 
     /*if (FrameIndex == 1) {
         AccumulatedColour = NewSample;
