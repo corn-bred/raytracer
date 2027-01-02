@@ -469,6 +469,27 @@ int main () {
     glReadBuffer(GL_NONE);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
+    //Shadow renderer creation
+    GLuint ShadowRenderFBO;
+    glGenFramebuffers(1, &ShadowRenderFBO);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, ShadowRenderFBO);
+
+    GLuint ShadowRenderTexture;
+    glGenTextures(1, &ShadowRenderTexture);
+    glBindTexture(GL_TEXTURE_2D, ShadowRenderTexture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, WIDTH, HEIGHT, 0, GL_RGBA, GL_FLOAT, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ShadowRenderTexture, 0);
+
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        cerr << "Shadow FBO is incomplete: Error code 0x" << hex << glCheckFramebufferStatus(GL_FRAMEBUFFER) << endl;
+        return 1;
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
     Shader ShadowGenShader("shader/shadows.vert", "shader/shadows.frag", "shader/shadows.geom");
 
     Shader ShadowRendererShader("shader/shadowsrender.vert", "shader/shadowsrender.frag");
@@ -965,6 +986,32 @@ int main () {
 
         glViewport(0, 0, WIDTH, HEIGHT);
 
+        glBindFramebuffer(GL_FRAMEBUFFER, ShadowRenderFBO);
+
+        glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+
+        ShadowRendererShader.use();
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_CUBE_MAP, DepthCubemap);
+        RaytraceShader.setInt("DepthMap", 0);
+
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, gPosition);
+        RaytraceShader.setInt("gPosition", 1);
+
+        RaytraceShader.setVec3("lightPos", LightPosTmp);
+
+        RaytraceShader.setVec3("viewPos", CameraMain.position);
+
+        RaytraceShader.setFloat("FarPlane", zFar);
+
+        BufferQuad.bind();
+
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
         //Pass 3
 
         startRaytrace = glfwGetTime();
@@ -1034,6 +1081,10 @@ int main () {
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, RaytraceCurrColour);
         AccumShader.setInt("Raytrace", 1);
+
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, ShadowRenderTexture);
+        AccumShader.setInt("Shadow", 2);
 
         AccumShader.setInt("OutputType", static_cast<int>(OutputType));
 

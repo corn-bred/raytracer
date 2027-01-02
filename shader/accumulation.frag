@@ -6,6 +6,8 @@ layout(location = 0) out vec4 DisplayOutput;
 
 uniform sampler2D Raster;
 uniform sampler2D Raytrace;
+uniform sampler2D Shadow;
+
 in vec2 TexCoords;
 
 uniform int OutputType;
@@ -27,6 +29,7 @@ float linearToGamma(float LinearComponent)
 void main () {
     vec3 RasterData = texture(Raster, TexCoords).rgb;
     vec3 RaytraceData = texture(Raytrace, TexCoords).rgb;
+    vec3 ShadowData = texture(Raytrace, TexCoords).rgb;
     vec3 Result;
 
     switch (OutputType) {
@@ -37,13 +40,13 @@ void main () {
             Result = RaytraceData;
             break;
         case OUTPUT_COMBINED:
-            Result = RasterData * RaytraceData;
+            Result = RasterData * RaytraceData * ShadowData;
             break;
         case OUTPUT_COMPARISON:
             if (TexCoords.x < 0.3) {
                 Result = RasterData;
             } else if (TexCoords.x < 0.7) {
-                Result = RaytraceData * RasterData; 
+                Result = RaytraceData * RasterData;
             } else {
                 Result = RaytraceData;
             }

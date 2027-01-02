@@ -21,7 +21,7 @@ float ShadowCalculation(vec3 fragPos) {
     float CurrentDepth = distance(fragPos, lightPos);
 
     float bias = 0.05;
-    float Shadow = CurrentDepth - bias > CurrentDepth ? 1.0 : 0.0;
+    float Shadow = CurrentDepth - bias > CurrentDepth ? 1.0 : 0.2;
     
     return Shadow;
 }
