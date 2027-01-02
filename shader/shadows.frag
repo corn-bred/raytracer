@@ -10,5 +10,5 @@ void main () {
     float LightDist = distance(FragPos.xyz, LightPosTmp);
     LightDist /= FarPlane;
 
-    gl_FragDepth = LightDist;
+    gl_FragDepth = 0.0;
 }

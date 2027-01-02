@@ -812,6 +812,7 @@ int main () {
             ShownFPS = FPSCounter;
             FPSCounter = 0;
         }
+        LastFrame = CurrentFrame;
 
         stringstream titlestring;
         titlestring << "Cornbread Program (FPS: " << ShownFPS << ", Frame index: " << FrameIndex << ", Rendering type: ";
@@ -835,7 +836,6 @@ int main () {
         titlestring << ")";
 
         glfwSetWindowTitle(window, titlestring.str().c_str()); 
-        LastFrame = CurrentFrame;
 
         //cout << "Delta: " << DeltaTime * 1000 << " ms" << endl;
 
@@ -994,17 +994,17 @@ int main () {
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_CUBE_MAP, DepthCubemap);
-        RaytraceShader.setInt("DepthMap", 0);
+        ShadowRendererShader.setInt("DepthMap", 0);
 
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, gPosition);
-        RaytraceShader.setInt("gPosition", 1);
+        ShadowRendererShader.setInt("gPosition", 1);
 
-        RaytraceShader.setVec3("lightPos", LightPosTmp);
+        ShadowRendererShader.setVec3("lightPos", LightPosTmp);
 
-        RaytraceShader.setVec3("viewPos", CameraMain.position);
+        ShadowRendererShader.setVec3("viewPos", CameraMain.position);
 
-        RaytraceShader.setFloat("FarPlane", zFar);
+        ShadowRendererShader.setFloat("FarPlane", zFar);
 
         BufferQuad.bind();
 

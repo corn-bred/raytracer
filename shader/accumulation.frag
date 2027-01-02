@@ -29,7 +29,7 @@ float linearToGamma(float LinearComponent)
 void main () {
     vec3 RasterData = texture(Raster, TexCoords).rgb;
     vec3 RaytraceData = texture(Raytrace, TexCoords).rgb;
-    vec3 ShadowData = texture(Raytrace, TexCoords).rgb;
+    vec3 ShadowData = texture(Shadow, TexCoords).rgb;
     vec3 Result;
 
     switch (OutputType) {
